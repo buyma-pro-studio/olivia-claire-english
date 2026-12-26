@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.local
+*.pdf
+Gemini_Generated_Image_*.png
+*.tsbuildinfo
+.DS_Store

@@ -1,0 +1,18 @@
+{
+  "name": "Ms. Claire & Olivia's STEAM English Studio",
+  "short_name": "Claire & Olivia",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFFBF5",
+  "theme_color": "#F97052",
+  "icons": [
+    {
+      "src": "./assets/claire-teacher.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ],
+  "description": "US East Coast STEAM English coaching studio for 8-year-old Olivia (이지안)"
+}

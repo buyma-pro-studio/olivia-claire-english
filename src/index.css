@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #FFFBF5;
+    background-image:
+      radial-gradient(circle at 12% 14%, rgba(255, 229, 222, 0.55) 0%, transparent 38%),
+      radial-gradient(circle at 88% 12%, rgba(224, 242, 254, 0.55) 0%, transparent 36%),
+      radial-gradient(circle at 82% 85%, rgba(223, 244, 231, 0.5) 0%, transparent 40%);
+    min-height: 100vh;
+  }
+}
+
+/* Custom warm scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(249, 112, 82, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(249, 112, 82, 0.45);
+}
