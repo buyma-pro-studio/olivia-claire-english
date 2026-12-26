@@ -20,10 +20,8 @@ export interface ExpressiveClaireCanvasProps {
 
 type PoseKey = 'greeting' | 'talking' | 'listening' | 'cheering' | 'thinking';
 
-const POSE_ASSETS: Record<Exclude<PoseKey, 'greeting'>, string> = {
-  talking: './assets/claire-pose-talking.jpg',
+const POSE_ASSETS: Partial<Record<Exclude<PoseKey, 'greeting'>, string>> = {
   listening: './assets/claire-pose-listening.jpg',
-  cheering: './assets/claire-pose-cheering.jpg',
   thinking: './assets/claire-pose-thinking.jpg',
 };
 
