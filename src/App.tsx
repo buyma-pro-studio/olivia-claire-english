@@ -51,6 +51,7 @@ import { LevelSwitcher } from './components/LevelSwitcher';
 import { GrowthGarden } from './components/GrowthGarden';
 import { ParentDashboard } from './components/ParentDashboard';
 import { FaceTimeCallView } from './components/FaceTimeCallView';
+import { InstallAppButton } from './components/InstallAppButton';
 import type {
   AppSettings,
   AppTab,
@@ -655,6 +656,8 @@ export default function App() {
                 ₩{costSummary.totalKRW.toLocaleString()}
               </span>
             </button>
+
+            <InstallAppButton />
           </nav>
         </div>
 
