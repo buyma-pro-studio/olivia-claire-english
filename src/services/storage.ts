@@ -20,7 +20,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   ttsMode: 'auto',
   selectedVoiceURI: '',
   autoSpeak: true,
-  handsFreeMode: true,
+  handsFreeMode: false,
   showLiveSubtitles: true,
   nativeSpeedPreset: 'natural',
   monthlyBudgetKRW: 20000,
@@ -97,10 +97,15 @@ export function loadSettings(): AppSettings {
       ...DEFAULT_SETTINGS,
       ...parsed,
     };
-    // Auto-migrate legacy v1 'browser' default to v2 'auto' Native East Coast Neural Voice
-    if (!parsed._v && merged.ttsMode === 'browser') {
-      merged.ttsMode = 'auto';
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...merged, _v: 2 }));
+    // Auto-migrate legacy v1 'browser' default & v2 eager handsFreeMode to v3 zero-popup defaults
+    if (!parsed._v || parsed._v < 3) {
+      if (merged.ttsMode === 'browser') {
+        merged.ttsMode = 'auto';
+      }
+      if ((parsed._v ?? 0) < 3) {
+        merged.handsFreeMode = false;
+      }
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...merged, _v: 3 }));
     }
     return merged;
   } catch {
@@ -110,7 +115,7 @@ export function loadSettings(): AppSettings {
 
 export function saveSettings(settings: AppSettings): void {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...settings, _v: 2 }));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...settings, _v: 3 }));
   } catch {
     // Ignore storage quota errors gracefully
   }

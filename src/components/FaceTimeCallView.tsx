@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { ExpressiveClaireCanvas } from './ExpressiveClaireCanvas';
 import {
+  getMicPermissionState,
   releaseScreenWakeLock,
   requestScreenWakeLock,
   unlockMobileAudio,
@@ -101,6 +102,7 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
   const [callActivated, setCallActivated] = useState(false);
   const [isFullscreenTeacher, setIsFullscreenTeacher] = useState(false);
   const [showFullscreenCaption, setShowFullscreenCaption] = useState(true);
+  const [userUsedMicInSession, setUserUsedMicInSession] = useState(false);
   const wasSpeakingRef = useRef(false);
 
   // ESC key cleanly exits Fullscreen Teacher View
@@ -128,8 +130,9 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
     };
   }, []);
 
-  // Galaxy S25 Edge Half-Duplex Hands-Free Loop:
-  // Wait 900ms room-echo decay after Ms. Claire finishes speaking on the phone speaker before opening the built-in mic!
+  // ZERO-POPUP Galaxy S25 Edge Hands-Free Loop:
+  // ONLY auto-opens the mic if (1) handsFreeMode is ON, (2) user explicitly used the mic in this session,
+  // AND (3) browser microphone permission is ALREADY permanently 'granted' (never 'prompt' or 'denied')!
   useEffect(() => {
     const justFinishedSpeaking = wasSpeakingRef.current && !isSpeaking;
     wasSpeakingRef.current = isSpeaking;
@@ -137,17 +140,34 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
     if (
       justFinishedSpeaking &&
       handsFreeMode &&
+      userUsedMicInSession &&
       speechSupported &&
       !isListening &&
       !isThinking
     ) {
+      let cancelled = false;
       const timer = window.setTimeout(() => {
-        onToggleMic();
+        void getMicPermissionState().then((perm) => {
+          if (!cancelled && perm === 'granted') {
+            onToggleMic();
+          }
+        });
       }, 900);
-      return () => window.clearTimeout(timer);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(timer);
+      };
     }
     return undefined;
-  }, [handsFreeMode, isListening, isSpeaking, isThinking, onToggleMic, speechSupported]);
+  }, [
+    handsFreeMode,
+    isListening,
+    isSpeaking,
+    isThinking,
+    onToggleMic,
+    speechSupported,
+    userUsedMicInSession,
+  ]);
 
   const latestTeacherMsg = (() => {
     for (let i = messages.length - 1; i >= 0; i -= 1) {
@@ -182,6 +202,7 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
   const handleMainMicAction = () => {
     unlockMobileAudio();
     setCallActivated(true);
+    setUserUsedMicInSession(true);
     if (isSpeaking) {
       // Interrupt Ms. Claire smoothly so Olivia can jump in anytime on Galaxy S25 Edge!
       onStopSpeaking();
@@ -338,10 +359,10 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
             </div>
             <div className="min-w-0">
               <div className="font-display font-bold text-sm sm:text-base">
-                갤럭시 S25 엣지 · 아이패드 내장 마이크 &amp; 스피커 화상통화 연결
+                갤럭시 S25 엣지 · 아이패드 내장 스피커 &amp; 마이크 화상통화
               </div>
               <p className="text-[11.5px] text-white/90">
-                한 번만 누르면 스피커가 열리고, 선생님 말씀 후 자동으로 지안이 마이크가 켜져 자연스럽게 이어집니다!
+                스피커를 켜서 선생님 목소리를 듣고, 말할 때만 마이크 버튼을 누르세요! (불필요한 마이크 팝업 차단 완료)
               </p>
             </div>
           </div>
@@ -351,7 +372,7 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white text-coral-600 hover:bg-cream font-display font-bold text-sm shadow-sm transition active:scale-95 shrink-0"
           >
             <PhoneCall className="w-4 h-4" />
-            <span>📞 스피커·마이크 켜고 대화 시작!</span>
+            <span>📞 스피커 켜고 대화 시작!</span>
           </button>
         </div>
       )}

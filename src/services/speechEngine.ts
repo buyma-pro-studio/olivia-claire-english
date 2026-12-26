@@ -940,21 +940,50 @@ export function isSpeechRecognitionSupported(): boolean {
   return getSpeechRecognitionConstructor() !== null;
 }
 
-export function createSpeechRecognizer(
-  callbacks: SpeechRecognizerCallbacks,
-): SpeechRecognizerHandle | null {
+export type MicPermissionState = 'granted' | 'prompt' | 'denied' | 'unknown';
+
+export async function getMicPermissionState(): Promise<MicPermissionState> {
+  try {
+    if (typeof navigator === 'undefined' || !navigator.permissions?.query) {
+      return 'unknown';
+    }
+    const status = await navigator.permissions.query({
+      name: 'microphone' as PermissionName,
+    });
+    if (status.state === 'granted' || status.state === 'prompt' || status.state === 'denied') {
+      return status.state;
+    }
+    return 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
+// Reuse a SINGLE persistent SpeechRecognition instance so Chrome / Galaxy S25 Edge
+// NEVER re-prompts the microphone permission popup across turns once allowed!
+let sharedRecognitionInstance: SpeechRecognitionInstance | null = null;
+
+function getOrCreateSharedRecognition(): SpeechRecognitionInstance | null {
   const Ctor = getSpeechRecognitionConstructor();
   if (!Ctor) return null;
+  if (!sharedRecognitionInstance) {
+    const isAndroid =
+      typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
+    const rec = new Ctor();
+    rec.lang = 'en-US';
+    rec.continuous = !isAndroid;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    sharedRecognitionInstance = rec;
+  }
+  return sharedRecognitionInstance;
+}
 
-  const isAndroid =
-    typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
-
-  const recognition = new Ctor();
-  recognition.lang = 'en-US';
-  // On Android Chrome (Galaxy S25 Edge), continuous=false avoids duplicate transcript loops & HAL freezes!
-  recognition.continuous = !isAndroid;
-  recognition.interimResults = true;
-  recognition.maxAlternatives = 1;
+export function createSpeechRecognizer(
+  callbacks: SpeechRecognizerCallbacks & { onPermissionDenied?: () => void },
+): SpeechRecognizerHandle | null {
+  const recognition = getOrCreateSharedRecognition();
+  if (!recognition) return null;
 
   let committedFinals: string[] = [];
   let latestCombined = '';
@@ -1031,9 +1060,12 @@ export function createSpeechRecognizer(
       callbacks.onEnd?.();
       return;
     }
+    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+      callbacks.onPermissionDenied?.();
+    }
     const friendlyMessage =
       event.error === 'not-allowed' || event.error === 'service-not-allowed'
-        ? '갤럭시 마이크 권한이 필요해요! 주소창 왼쪽 자물쇠(또는 사이트 설정)에서 마이크를 허용해 주세요.'
+        ? '마이크 권한이 허용되지 않아 자동 마이크를 껐어요. 팝업에서 "이 사이트를 방문할 때 허용"을 한 번만 눌러주시면 다시 묻지 않아요!'
         : event.error === 'audio-capture'
           ? '마이크를 다른 앱이 사용 중이거나 접근할 수 없어요. 잠시 후 다시 마이크 버튼을 눌러주세요!'
           : `마이크 인식에 작은 문제가 생겼어요 (${event.error}). 다시 눌러 말하거나 아래에 입력할 수 있어요!`;

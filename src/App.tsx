@@ -485,6 +485,15 @@ export default function App() {
         setMicError(msg);
         setMood('waving');
       },
+      onPermissionDenied: () => {
+        // Immediately disable auto-hands-free so browser never re-triggers mic permission popups!
+        setSettings((prev) => {
+          if (!prev.handsFreeMode) return prev;
+          const next = { ...prev, handsFreeMode: false };
+          saveSettings(next);
+          return next;
+        });
+      },
     });
 
     if (!recognizer) {
