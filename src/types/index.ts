@@ -43,6 +43,14 @@ export interface DailyTheme {
   whiteboardProps: string;
   badgeEmoji: string;
   portraitUrl: string;
+  // Optional same-outfit gesture pose pack (strictly identical outfit — never mixes different outfits!)
+  gesturePoses?: {
+    listening?: string;
+    thinking?: string;
+    talking?: string;
+    cheering?: string;
+    encouraging?: string;
+  };
   gradientClass: string;
   pillClass: string;
 }

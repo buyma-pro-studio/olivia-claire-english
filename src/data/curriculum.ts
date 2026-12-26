@@ -124,6 +124,12 @@ export const DAY_THEME_ORDER: DayThemeId[] = [
   'weekend',
 ];
 
+const CLASSIC_BEIGE_GESTURE_PACK = {
+  listening: './assets/claire-pose-listening.jpg',
+  thinking: './assets/claire-pose-thinking.jpg',
+  talking: './assets/claire-pose-talking.jpg',
+};
+
 export const DAILY_THEMES: Record<DayThemeId, DailyTheme> = {
   mon: {
     id: 'mon',
@@ -140,14 +146,15 @@ export const DAILY_THEMES: Record<DayThemeId, DailyTheme> = {
   },
   tue: {
     id: 'tue',
-    dayName: 'Tue',
-    koreanDay: '화요일',
-    themeTitle: 'Science Day',
-    outfitStyle: '베이지 테일러드 재킷 + 스트라이프 셔츠',
-    classroomSetting: '자연과학 & 생물 교실 (New England Science Lab)',
-    whiteboardProps: '태양계 궤도 · 광합성 다이어그램 · 지구본 · 식물',
-    badgeEmoji: '🌿',
+    dayName: 'Boston Studio',
+    koreanDay: '시그니처 4종 제스처',
+    themeTitle: 'Signature Live Studio',
+    outfitStyle: '베이지 테일러드 재킷 + 스트라이프 니트 (동일 의상 4종 제스처)',
+    classroomSetting: '보스턴 햇살 교실 (Boston Signature Live Studio)',
+    whiteboardProps: '수학 패턴 · 태양계 궤도 · 광합성 · 지구본 · 식물',
+    badgeEmoji: '✨',
     portraitUrl: './assets/claire-teacher.jpg',
+    gesturePoses: CLASSIC_BEIGE_GESTURE_PACK,
     gradientClass: 'from-sage-50 via-cream to-sunbeam-50',
     pillClass: 'bg-sage-100 text-emerald-800 border-emerald-200',
   },
@@ -206,21 +213,9 @@ export const DAILY_THEMES: Record<DayThemeId, DailyTheme> = {
 };
 
 export function getTodayThemeId(): DayThemeId {
-  const day = new Date().getDay();
-  switch (day) {
-    case 1:
-      return 'mon';
-    case 2:
-      return 'tue';
-    case 3:
-      return 'wed';
-    case 4:
-      return 'thu';
-    case 5:
-      return 'fri';
-    default:
-      return 'weekend';
-  }
+  // Default to Signature Boston Studio ('tue' beige blazer) which has the complete same-outfit multi-gesture pack!
+  // Parents/kids can still pick any other daily outfit (Mon/Wed/Thu/Fri/Weekend) and it stays 100% locked to that outfit all day.
+  return 'tue';
 }
 
 export const BIG_TECH_PILLARS: Record<

@@ -79,10 +79,28 @@ function createInitialTopicMessage(topic: TopicCard): ChatMessage {
   };
 }
 
+const DAY_OUTFIT_STORAGE_KEY = 'olivia_claire_day_outfit_v1';
+
+function loadSameDayOutfitTheme(): DayThemeId {
+  const today = new Date().toISOString().slice(0, 10);
+  try {
+    const raw = localStorage.getItem(DAY_OUTFIT_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { date?: string; themeId?: DayThemeId };
+      if (parsed.date === today && parsed.themeId && DAILY_THEMES[parsed.themeId]) {
+        return parsed.themeId;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return getTodayThemeId();
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('call');
   const [levelId, setLevelId] = useState<CurriculumLevelId>('grade-3-4');
-  const [dayThemeId, setDayThemeId] = useState<DayThemeId>(() => getTodayThemeId());
+  const [dayThemeId, setDayThemeId] = useState<DayThemeId>(() => loadSameDayOutfitTheme());
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [progress, setProgress] = useState<GrowthProgress>(() => loadProgress());
   const [usage, setUsage] = useState<UsageStats>(() => loadUsageStats());
@@ -250,7 +268,14 @@ export default function App() {
   const handleCycleDayTheme = useCallback(() => {
     setDayThemeId((prev) => {
       const idx = DAY_THEME_ORDER.indexOf(prev);
-      return DAY_THEME_ORDER[(idx + 1) % DAY_THEME_ORDER.length];
+      const next = DAY_THEME_ORDER[(idx + 1) % DAY_THEME_ORDER.length];
+      try {
+        const today = new Date().toISOString().slice(0, 10);
+        localStorage.setItem(DAY_OUTFIT_STORAGE_KEY, JSON.stringify({ date: today, themeId: next }));
+      } catch {
+        // ignore
+      }
+      return next;
     });
   }, []);
 

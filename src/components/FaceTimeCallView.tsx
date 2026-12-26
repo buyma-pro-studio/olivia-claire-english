@@ -14,6 +14,8 @@ import {
   Shuffle,
   Smartphone,
   PhoneCall,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { ExpressiveClaireCanvas } from './ExpressiveClaireCanvas';
 import {
@@ -97,7 +99,19 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
   const [typedInput, setTypedInput] = useState('');
   const [showTopicBar, setShowTopicBar] = useState(false);
   const [callActivated, setCallActivated] = useState(false);
+  const [isFullscreenTeacher, setIsFullscreenTeacher] = useState(false);
+  const [showFullscreenCaption, setShowFullscreenCaption] = useState(true);
   const wasSpeakingRef = useRef(false);
+
+  // ESC key cleanly exits Fullscreen Teacher View
+  useEffect(() => {
+    if (!isFullscreenTeacher) return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFullscreenTeacher(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isFullscreenTeacher]);
 
   // Keep Galaxy S25 Edge screen awake during active face-to-face video call
   useEffect(() => {
@@ -207,6 +221,25 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
             <Star className="w-3.5 h-3.5 fill-sunbeam-500 text-sunbeam-500" />
             {totalStars}
           </span>
+
+          <button
+            type="button"
+            onClick={() => setIsFullscreenTeacher((v) => !v)}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-sage-50 hover:bg-sage-100 text-sage-700 text-xs font-bold border border-sage-200 transition"
+            title="선생님 얼굴 전체화면 확대/축소"
+          >
+            {isFullscreenTeacher ? (
+              <>
+                <Minimize2 className="w-3.5 h-3.5" />
+                <span>화면 축소</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span>선생님 크게보기</span>
+              </>
+            )}
+          </button>
 
           <button
             type="button"
@@ -335,6 +368,8 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
               isSpeaking={isSpeaking}
               isListening={isListening}
               isThinking={isThinking}
+              isFullscreen={false}
+              onToggleFullscreen={() => setIsFullscreenTeacher(true)}
               videoRefreshKey={videoRefreshKey}
             />
           </div>
@@ -518,6 +553,140 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* FULLSCREEN IMMERSIVE TEACHER VIDEO CALL OVERLAY (Expand / Shrink anytime before or during talk!) */}
+      {isFullscreenTeacher && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ms. Claire 전체화면 화상 수업"
+          className="fixed inset-0 z-50 bg-slate-950 flex flex-col"
+        >
+          {/* Full-Viewport Teacher Stage */}
+          <div className="relative flex-1 w-full h-full max-w-3xl mx-auto overflow-hidden">
+            <ExpressiveClaireCanvas
+              portraitUrl={dayTheme.portraitUrl}
+              dayTheme={dayTheme}
+              mood={mood}
+              isSpeaking={isSpeaking}
+              isListening={isListening}
+              isThinking={isThinking}
+              isFullscreen
+              onToggleFullscreen={() => setIsFullscreenTeacher(false)}
+              videoRefreshKey={videoRefreshKey}
+            />
+
+            {/* Floating Top-Left Topic & Caption Toggle */}
+            <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/65 text-white text-xs font-extrabold backdrop-blur-md">
+                <span>{activeTopic.emoji}</span>
+                <span className="max-w-[160px] sm:max-w-[260px] truncate">{activeTopic.title}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowFullscreenCaption((v) => !v)}
+                className="px-2.5 py-1.5 rounded-full bg-slate-900/60 hover:bg-slate-900/80 text-white text-[11px] font-bold backdrop-blur-md transition"
+              >
+                {showFullscreenCaption ? '자막 숨기기' : '자막 보기'}
+              </button>
+            </div>
+
+            {/* Floating Bottom Immersive Subtitle & Live Mic Controls */}
+            <div className="absolute inset-x-0 bottom-0 z-20 p-3 sm:p-5 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent space-y-2.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              {/* Live Subtitle Overlay */}
+              {showFullscreenCaption && latestTeacherMsg && (
+                <div className="rounded-2xl bg-slate-900/70 backdrop-blur-md border border-white/15 px-4 py-3 text-white space-y-1">
+                  <p className="text-sm sm:text-base font-bold leading-snug">
+                    {latestTeacherMsg.text}
+                  </p>
+                  {showKoreanHint && latestTeacherMsg.koreanHint && (
+                    <p className="text-xs text-amber-200/95 leading-snug">
+                      💡 {latestTeacherMsg.koreanHint}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Live Olivia Listening Transcript */}
+              {(isListening || interimTranscript || isThinking) && (
+                <div className="rounded-xl bg-coral-500/85 backdrop-blur-md px-3.5 py-2 text-white text-xs font-bold">
+                  {isListening
+                    ? `🎤 ${studentNameEn}: ${interimTranscript || 'Speak naturally in English...'}`
+                    : '✨ Ms. Claire가 대답을 준비 중이에요...'}
+                </div>
+              )}
+
+              {/* Fullscreen Bottom Action Controls */}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onToggleHandsFree}
+                  className={`px-3 py-3 rounded-2xl text-xs font-extrabold backdrop-blur-md border transition shrink-0 ${
+                    handsFreeMode
+                      ? 'bg-emerald-500/85 border-emerald-300 text-white'
+                      : 'bg-slate-900/70 border-white/20 text-white/80'
+                  }`}
+                >
+                  {handsFreeMode ? '자동 ON' : '수동'}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isThinking || !speechSupported}
+                  onClick={handleMainMicAction}
+                  className={`flex-1 min-h-[52px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full font-display font-bold text-sm sm:text-base shadow-lg transition active:scale-95 ${
+                    isListening
+                      ? 'bg-rose-500 text-white ring-4 ring-rose-300/60 animate-pulse'
+                      : isSpeaking
+                        ? 'bg-sky-500 text-white'
+                        : 'bg-gradient-to-r from-coral-500 to-coral-400 text-white'
+                  }`}
+                >
+                  {isListening ? (
+                    <>
+                      <MicOff className="w-5 h-5" />
+                      <span>말하기 끝! 보내기</span>
+                    </>
+                  ) : isSpeaking ? (
+                    <>
+                      <Mic className="w-5 h-5" />
+                      <span>말 끊고 바로 대답하기 🎤</span>
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="w-5 h-5" />
+                      <span>눌러서 영어로 말하기 🎤</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    unlockMobileAudio();
+                    setCallActivated(true);
+                    if (isSpeaking) onStopSpeaking();
+                    else onReplayLast();
+                  }}
+                  className="p-3.5 rounded-full bg-white/90 hover:bg-white text-coral-600 shadow-md transition shrink-0"
+                  title={isSpeaking ? '멈춤' : '다시 듣기'}
+                >
+                  {isSpeaking ? <Square className="w-4 h-4 fill-current" /> : <Volume2 className="w-4 h-4" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsFullscreenTeacher(false)}
+                  className="p-3.5 rounded-full bg-slate-800/90 hover:bg-slate-700 text-white border border-white/20 shadow-md transition shrink-0"
+                  title="화면 축소하기"
+                >
+                  <Minimize2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
