@@ -12,8 +12,15 @@ import {
   Languages,
   Radio,
   Shuffle,
+  Smartphone,
+  PhoneCall,
 } from 'lucide-react';
 import { ExpressiveClaireCanvas } from './ExpressiveClaireCanvas';
+import {
+  releaseScreenWakeLock,
+  requestScreenWakeLock,
+  unlockMobileAudio,
+} from '../services/speechEngine';
 import type {
   ChatMessage,
   CurriculumLevel,
@@ -52,6 +59,7 @@ export interface FaceTimeCallViewProps {
   onOpenClassroomView: () => void;
   onPickQuickTopic: (topic: TopicCard) => void;
   featuredTopics: TopicCard[];
+  videoRefreshKey?: number;
 }
 
 export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
@@ -84,12 +92,30 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
   onOpenClassroomView,
   onPickQuickTopic,
   featuredTopics,
+  videoRefreshKey = 0,
 }) => {
   const [typedInput, setTypedInput] = useState('');
   const [showTopicBar, setShowTopicBar] = useState(false);
+  const [callActivated, setCallActivated] = useState(false);
   const wasSpeakingRef = useRef(false);
 
-  // Hands-Free Video-Call Loop: When Ms. Claire finishes speaking, gently open Olivia's mic automatically!
+  // Keep Galaxy S25 Edge screen awake during active face-to-face video call
+  useEffect(() => {
+    void requestScreenWakeLock();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void requestScreenWakeLock();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      void releaseScreenWakeLock();
+    };
+  }, []);
+
+  // Galaxy S25 Edge Half-Duplex Hands-Free Loop:
+  // Wait 900ms room-echo decay after Ms. Claire finishes speaking on the phone speaker before opening the built-in mic!
   useEffect(() => {
     const justFinishedSpeaking = wasSpeakingRef.current && !isSpeaking;
     wasSpeakingRef.current = isSpeaking;
@@ -103,7 +129,7 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
     ) {
       const timer = window.setTimeout(() => {
         onToggleMic();
-      }, 550);
+      }, 900);
       return () => window.clearTimeout(timer);
     }
     return undefined;
@@ -127,8 +153,30 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
     e.preventDefault();
     const clean = typedInput.trim();
     if (!clean || isThinking) return;
+    unlockMobileAudio();
+    setCallActivated(true);
     onSendText(clean);
     setTypedInput('');
+  };
+
+  const handleActivateMobileCall = () => {
+    unlockMobileAudio();
+    setCallActivated(true);
+    onReplayLast();
+  };
+
+  const handleMainMicAction = () => {
+    unlockMobileAudio();
+    setCallActivated(true);
+    if (isSpeaking) {
+      // Interrupt Ms. Claire smoothly so Olivia can jump in anytime on Galaxy S25 Edge!
+      onStopSpeaking();
+      window.setTimeout(() => {
+        onToggleMic();
+      }, 180);
+      return;
+    }
+    onToggleMic();
   };
 
   return (
@@ -248,9 +296,36 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
         </div>
       )}
 
+      {/* Galaxy S25 Edge / Mobile Built-in Mic & Speaker 1-Tap Start Bar */}
+      {!callActivated && !isSpeaking && !isListening && (
+        <div className="rounded-3xl bg-gradient-to-r from-coral-500 via-coral-400 to-sunbeam-500 p-3.5 sm:p-4 text-white shadow-soft flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+              <Smartphone className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="font-display font-bold text-sm sm:text-base">
+                갤럭시 S25 엣지 · 아이패드 내장 마이크 &amp; 스피커 화상통화 연결
+              </div>
+              <p className="text-[11.5px] text-white/90">
+                한 번만 누르면 스피커가 열리고, 선생님 말씀 후 자동으로 지안이 마이크가 켜져 자연스럽게 이어집니다!
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleActivateMobileCall}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white text-coral-600 hover:bg-cream font-display font-bold text-sm shadow-sm transition active:scale-95 shrink-0"
+          >
+            <PhoneCall className="w-4 h-4" />
+            <span>📞 스피커·마이크 켜고 대화 시작!</span>
+          </button>
+        </div>
+      )}
+
       {/* Main Face-to-Face Video Call Stage */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
-        {/* Ms. Claire's Large Expressive Lip-Sync Video Frame */}
+        {/* Ms. Claire's Large Expressive Gesture / Video Frame */}
         <div className="md:col-span-5 lg:col-span-6 flex flex-col">
           <div className="relative w-full aspect-[4/4.4] max-h-[470px] mx-auto">
             <ExpressiveClaireCanvas
@@ -260,6 +335,7 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
               isSpeaking={isSpeaking}
               isListening={isListening}
               isThinking={isThinking}
+              videoRefreshKey={videoRefreshKey}
             />
           </div>
         </div>
@@ -288,7 +364,12 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={isSpeaking ? onStopSpeaking : onReplayLast}
+                  onClick={() => {
+                    unlockMobileAudio();
+                    setCallActivated(true);
+                    if (isSpeaking) onStopSpeaking();
+                    else onReplayLast();
+                  }}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-coral-50 text-coral-600 border border-coral-200 hover:bg-coral-100 transition"
                 >
                   {isSpeaking ? <Square className="w-3 h-3 fill-current" /> : <Volume2 className="w-3 h-3" />}
@@ -343,7 +424,11 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
                     <button
                       key={reply}
                       type="button"
-                      onClick={() => onSendText(reply)}
+                      onClick={() => {
+                        unlockMobileAudio();
+                        setCallActivated(true);
+                        onSendText(reply);
+                      }}
                       className="text-left px-3 py-2 rounded-2xl bg-cream hover:bg-coral-50 border border-orange-100 hover:border-coral-300 text-xs font-bold text-slate-700 hover:text-coral-600 transition active:scale-[0.98]"
                     >
                       {reply}
@@ -361,38 +446,46 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
             </div>
           )}
 
-          {/* Bottom Tactile Video-Call Control Dock */}
-          <div className="pt-3 border-t border-orange-100 space-y-3">
-            <div className="flex items-center justify-between gap-3">
+          {/* Bottom Tactile Video-Call Control Dock (Thumb-Zone Sticky on Galaxy S25 Edge!) */}
+          <div className="sticky bottom-2 z-20 bg-white/95 backdrop-blur-md pt-3 pb-1 border-t border-orange-100 space-y-2.5 rounded-b-3xl">
+            <div className="flex items-center justify-between gap-2.5">
               {/* Hands-Free Auto-Conversation Toggle */}
               <button
                 type="button"
                 onClick={onToggleHandsFree}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-extrabold border transition ${
+                className={`inline-flex items-center gap-1.5 px-3 py-2.5 rounded-2xl text-xs font-extrabold border transition shrink-0 ${
                   handsFreeMode
                     ? 'bg-sage-50 border-sage-300 text-sage-600'
                     : 'bg-slate-50 border-slate-200 text-slate-500'
                 }`}
               >
                 <Radio className={`w-3.5 h-3.5 ${handsFreeMode ? 'animate-pulse text-sage-500' : ''}`} />
-                <span>{handsFreeMode ? '자동 이어말하기 ON' : '자동 이어말하기 OFF'}</span>
+                <span className="hidden sm:inline">{handsFreeMode ? '자동 이어말하기 ON' : '자동 이어말하기 OFF'}</span>
+                <span className="sm:hidden">{handsFreeMode ? '자동 ON' : '수동'}</span>
               </button>
 
-              {/* Giant FaceTime Mic Button */}
+              {/* Giant FaceTime Mic / Interrupt Button (56px Touch Target for Galaxy S25 Edge) */}
               <button
                 type="button"
                 disabled={isThinking || !speechSupported}
-                onClick={onToggleMic}
-                className={`flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full font-display font-bold text-sm sm:text-base transition-all shadow-md active:scale-95 ${
+                onClick={handleMainMicAction}
+                className={`flex-1 min-h-[52px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full font-display font-bold text-sm sm:text-base transition-all shadow-md active:scale-95 ${
                   isListening
                     ? 'bg-rose-500 hover:bg-rose-600 text-white ring-4 ring-rose-200 animate-pulse'
-                    : 'bg-gradient-to-r from-coral-500 to-coral-400 hover:from-coral-600 hover:to-coral-500 text-white'
+                    : isSpeaking
+                      ? 'bg-skyjoy-500 hover:bg-skyjoy-600 text-white ring-2 ring-skyjoy-200'
+                      : 'bg-gradient-to-r from-coral-500 to-coral-400 hover:from-coral-600 hover:to-coral-500 text-white'
                 } ${!speechSupported ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 {isListening ? (
                   <>
                     <MicOff className="w-5 h-5" />
-                    <span>말하기 끝! 선생님께 보내기</span>
+                    <span>말하기 끝! 보내기</span>
+                  </>
+                ) : isSpeaking ? (
+                  <>
+                    <Mic className="w-5 h-5" />
+                    <span>말 끊고 바로 대답하기 🎤</span>
                   </>
                 ) : (
                   <>

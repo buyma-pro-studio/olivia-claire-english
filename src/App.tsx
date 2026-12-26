@@ -29,6 +29,7 @@ import {
   isSpeechRecognitionSupported,
   speakAsClaire,
   stopSpeaking,
+  unlockMobileAudio,
   type SpeechRecognizerHandle,
 } from './services/speechEngine';
 import {
@@ -97,6 +98,7 @@ export default function App() {
   const [isThinking, setIsThinking] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState('');
   const [micError, setMicError] = useState<string | null>(null);
+  const [videoRefreshKey, setVideoRefreshKey] = useState(0);
   const [activeVoiceLabel, setActiveVoiceLabel] = useState<string>(
     '🇺🇸 보스턴 네이티브 회화 (Emma Studio · ₩0)',
   );
@@ -187,6 +189,9 @@ export default function App() {
   const speakText = useCallback(
     (text: string, clipId?: string) => {
       if (!text.trim()) return;
+      // Galaxy S25 Edge Half-Duplex Lock: release microphone cleanly BEFORE loudspeaker plays!
+      recognizerRef.current?.abort();
+      setIsListening(false);
       void speakAsClaire({
         text,
         levelId,
@@ -422,6 +427,7 @@ export default function App() {
   }, [handleSendMessage]);
 
   const handleToggleMic = useCallback(() => {
+    unlockMobileAudio();
     if (isListening) {
       recognizerRef.current?.stop();
       setIsListening(false);
@@ -490,6 +496,7 @@ export default function App() {
 
   const handleStartKidVideoCall = useCallback(
     (topicOrCustom: TopicCard | string) => {
+      unlockMobileAudio();
       const targetTopic =
         typeof topicOrCustom === 'string'
           ? createCustomOliviaTopic(topicOrCustom)
@@ -703,8 +710,12 @@ export default function App() {
             onCycleDayTheme={handleCycleDayTheme}
             onOpenParentSetup={() => setActiveTab('parent')}
             onOpenClassroomView={() => setActiveTab('classroom')}
-            onPickQuickTopic={(topic) => startConversationWithTopic(topic, true)}
+            onPickQuickTopic={(topic) => {
+              unlockMobileAudio();
+              startConversationWithTopic(topic, true);
+            }}
             featuredTopics={featuredCallTopics}
+            videoRefreshKey={videoRefreshKey}
           />
         )}
 
@@ -896,6 +907,7 @@ export default function App() {
             onStartKidVideoCall={handleStartKidVideoCall}
             onTestVoice={handleTestVoice}
             onDesignBostonVoice={handleDesignBostonVoice}
+            onVideosUpdated={() => setVideoRefreshKey((k) => k + 1)}
             onResetProgress={handleResetProgress}
             costSummary={costSummary}
             costPresets={COST_PRESETS}

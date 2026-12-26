@@ -1,15 +1,137 @@
 import { CURRICULUM_LEVELS } from '../data/curriculum';
 import type { AppSettings, CurriculumLevelId } from '../types';
 
-let activeAudioEl: HTMLAudioElement | null = null;
+// Persistent singleton audio element so Galaxy S25 Edge (Chrome / Samsung Internet) and iPad Safari
+// keep autoplay unlocked across async Gemini API fetches without NotAllowedError!
+let singletonAudioEl: HTMLAudioElement | null = null;
 let activeAudioUrl: string | null = null;
 let localTtsAvailableCache: boolean | null = null;
+let audioUnlocked = false;
+let wakeLockSentinel: { release: () => Promise<void> } | null = null;
 
-// Real-time 60fps audio energy listeners for lifelike Ms. Claire lip-sync canvas
+// Real-time 60fps audio energy listeners for voice wave ring
 type EnergyListener = (energy: number) => void;
 const energyListeners = new Set<EnergyListener>();
 let sharedAudioCtx: AudioContext | null = null;
+let sharedSourceNode: MediaElementAudioSourceNode | null = null;
+let sharedAnalyser: AnalyserNode | null = null;
 let energyRafId = 0;
+
+function getSingletonAudio(): HTMLAudioElement | null {
+  if (typeof window === 'undefined') return null;
+  if (!singletonAudioEl) {
+    const el = document.createElement('audio');
+    el.setAttribute('playsinline', 'true');
+    el.setAttribute('webkit-playsinline', 'true');
+    el.preload = 'auto';
+    el.crossOrigin = 'anonymous';
+    singletonAudioEl = el;
+  }
+  return singletonAudioEl;
+}
+
+// Call synchronously inside ANY user tap (Mic, Send, Start Call, Quick Reply) on Galaxy S25 Edge / iPad!
+export function unlockMobileAudio(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (AudioCtx) {
+      if (!sharedAudioCtx) {
+        sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        void sharedAudioCtx.resume();
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  if (!audioUnlocked) {
+    const el = getSingletonAudio();
+    if (el) {
+      try {
+        // Tiny silent WAV data URI unlocks HTMLAudioElement for all future async play() calls on Android/iOS
+        el.src =
+          'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+        el.volume = 0.01;
+        const p = el.play();
+        if (p) {
+          p.then(() => {
+            el.pause();
+            el.volume = 1.0;
+            audioUnlocked = true;
+          }).catch(() => {
+            el.volume = 1.0;
+          });
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
+// Gentle acoustic chime so Olivia hears clearly on Galaxy S25 Edge speaker when her mic opens or sends
+export function playSoftMicCue(kind: 'start' | 'sent'): void {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+    if (sharedAudioCtx.state === 'suspended') {
+      void sharedAudioCtx.resume();
+    }
+    const now = sharedAudioCtx.currentTime;
+    const osc = sharedAudioCtx.createOscillator();
+    const gain = sharedAudioCtx.createGain();
+    osc.type = 'sine';
+    if (kind === 'start') {
+      osc.frequency.setValueAtTime(523.25, now); // C5 -> G5 warm welcoming chime
+      osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.11);
+    } else {
+      osc.frequency.setValueAtTime(659.25, now); // E5 -> A5 gentle sent chime
+      osc.frequency.exponentialRampToValueAtTime(880.0, now + 0.09);
+    }
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.07, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.connect(gain);
+    gain.connect(sharedAudioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  } catch {
+    // ignore if audio context not unlocked yet
+  }
+}
+
+// Keep Galaxy S25 Edge AMOLED screen awake during active face-to-face English conversation
+export async function requestScreenWakeLock(): Promise<void> {
+  try {
+    const nav = navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+    };
+    if (nav.wakeLock && !wakeLockSentinel) {
+      wakeLockSentinel = await nav.wakeLock.request('screen');
+    }
+  } catch {
+    // Wake Lock optional
+  }
+}
+
+export async function releaseScreenWakeLock(): Promise<void> {
+  try {
+    if (wakeLockSentinel) {
+      await wakeLockSentinel.release();
+      wakeLockSentinel = null;
+    }
+  } catch {
+    wakeLockSentinel = null;
+  }
+}
 
 export function subscribeAudioEnergy(listener: EnergyListener): () => void {
   energyListeners.add(listener);
@@ -45,16 +167,20 @@ function attachEnergyMeter(audio: HTMLAudioElement): void {
     if (sharedAudioCtx.state === 'suspended') {
       void sharedAudioCtx.resume();
     }
-    const source = sharedAudioCtx.createMediaElementSource(audio);
-    const analyser = sharedAudioCtx.createAnalyser();
-    analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.55;
-    source.connect(analyser);
-    analyser.connect(sharedAudioCtx.destination);
+    if (!sharedSourceNode) {
+      sharedSourceNode = sharedAudioCtx.createMediaElementSource(audio);
+      sharedAnalyser = sharedAudioCtx.createAnalyser();
+      sharedAnalyser.fftSize = 256;
+      sharedAnalyser.smoothingTimeConstant = 0.55;
+      sharedSourceNode.connect(sharedAnalyser);
+      sharedAnalyser.connect(sharedAudioCtx.destination);
+    }
+    const analyser = sharedAnalyser;
+    if (!analyser) return;
 
     const dataArray = new Uint8Array(analyser.frequencyBinCount);
     const tick = () => {
-      if (activeAudioEl !== audio || audio.paused || audio.ended) {
+      if (audio.paused || audio.ended) {
         stopEnergyMeter();
         return;
       }
@@ -65,14 +191,13 @@ function attachEnergyMeter(audio: HTMLAudioElement): void {
         sumSq += norm * norm;
       }
       const rms = Math.sqrt(sumSq / dataArray.length);
-      // Scale speech RMS into 0..1 lip-sync mouth openness
       const energy = Math.min(1, Math.max(0, (rms - 0.012) * 5.2));
       broadcastEnergy(energy);
       energyRafId = window.requestAnimationFrame(tick);
     };
     energyRafId = window.requestAnimationFrame(tick);
   } catch {
-    // Fallback cleanly to canvas envelope if AudioContext is restricted
+    // Fallback cleanly if AudioContext is restricted
   }
 }
 
@@ -231,14 +356,16 @@ export function stopSpeaking(): void {
     }
   }
 
-  if (activeAudioEl) {
+  if (singletonAudioEl) {
     try {
-      activeAudioEl.pause();
-      activeAudioEl.currentTime = 0;
+      singletonAudioEl.pause();
+      singletonAudioEl.currentTime = 0;
+      singletonAudioEl.onplay = null;
+      singletonAudioEl.onended = null;
+      singletonAudioEl.onerror = null;
     } catch {
       // Ignore audio pause errors
     }
-    activeAudioEl = null;
   }
 
   if (activeAudioUrl) {
@@ -268,52 +395,52 @@ async function playAudioBlobOrUrl(
   onStart?: () => void,
   onEnd?: () => void,
 ): Promise<boolean> {
+  const audio = getSingletonAudio();
+  if (!audio) return false;
+
+  // Brief 120ms settle lets Galaxy S25 Edge Android AudioManager switch cleanly from mic back to full stereo loudspeaker
+  await new Promise((r) => window.setTimeout(r, 120));
+
   return new Promise<boolean>((resolve) => {
-    const audio = new Audio(src);
-    audio.crossOrigin = 'anonymous';
-    activeAudioEl = audio;
     activeAudioUrl = isBlobUrl ? src : null;
+    audio.volume = 1.0;
+    audio.src = src;
+
+    const cleanup = () => {
+      stopEnergyMeter();
+      audio.onplay = null;
+      audio.onended = null;
+      audio.onerror = null;
+      if (isBlobUrl && activeAudioUrl === src) {
+        URL.revokeObjectURL(src);
+        activeAudioUrl = null;
+      }
+    };
 
     audio.onplay = () => {
       attachEnergyMeter(audio);
       onStart?.();
     };
     audio.onended = () => {
-      stopEnergyMeter();
-      if (isBlobUrl && activeAudioUrl === src) {
-        URL.revokeObjectURL(src);
-        activeAudioUrl = null;
-      }
-      if (activeAudioEl === audio) {
-        activeAudioEl = null;
-      }
+      cleanup();
       onEnd?.();
       resolve(true);
     };
     audio.onerror = () => {
-      if (isBlobUrl && activeAudioUrl === src) {
-        URL.revokeObjectURL(src);
-        activeAudioUrl = null;
-      }
-      if (activeAudioEl === audio) {
-        activeAudioEl = null;
-      }
+      cleanup();
       resolve(false);
     };
-    audio.play().catch(() => {
-      if (isBlobUrl && activeAudioUrl === src) {
-        URL.revokeObjectURL(src);
-        activeAudioUrl = null;
-      }
-      if (activeAudioEl === audio) {
-        activeAudioEl = null;
-      }
-      resolve(false);
-    });
+
+    const playPromise = audio.play();
+    if (playPromise) {
+      playPromise.catch(() => {
+        cleanup();
+        resolve(false);
+      });
+    }
   });
 }
 
-// Authentic native conversational tempo (honor user's natural vs fast-native setting!)
 function getLevelEdgeRate(
   levelId: CurriculumLevelId,
   speedPreset: AppSettings['nativeSpeedPreset'] = 'natural',
@@ -344,7 +471,6 @@ function getGeminiEastCoastStyle(
   }
 }
 
-// Inject subtle human vocal cues (<laugh>, <breath>, <short pause>) exclusively for Gemini 3.8 Flash TTS acting
 function injectNaturalVocalTags(text: string): string {
   let enriched = text.trim();
   if (/^(Oh my gosh|Yay!|Whoa|Haha|Oh, no way|BOOM!)/i.test(enriched)) {
@@ -365,7 +491,6 @@ function base64ToUint8Array(base64: string): Uint8Array {
   return bytes;
 }
 
-// Gemini 3.8 Voice Design: Create & store a persistent custom Boston Ms. Claire voice persona (1-year TTL)
 export async function designBostonClaireVoice(
   apiKey: string,
 ): Promise<{ voiceId: string; playedPreview: boolean; error?: string }> {
@@ -411,7 +536,7 @@ export async function designBostonClaireVoice(
       return {
         voiceId: '',
         playedPreview: false,
-        error: `전용 보이스 생성은 현재 무료 프로젝트에서 제한돼요 (HTTP ${response.status})${detail}. 대신 아래 보스턴 스튜디오 보이스(Laomedeia · Aoede · Zephyr)가 100% 정상 작동합니다!`,
+        error: `전용 보이스 생성은 현재 무료 프로젝트에서 제한돼요 (HTTP ${response.status})${detail}. 대신 보스턴 스튜디오 보이스(Laomedeia · Aoede · Zephyr)가 100% 정상 작동합니다!`,
       };
     }
 
@@ -443,7 +568,6 @@ export async function designBostonClaireVoice(
   }
 }
 
-// Tier A: Flagship Gemini 3.8 Flash TTS (Expressive Acting + Inline Vocal Tags + Custom Boston Voice Design!)
 async function speakWithGeminiTTS(options: SpeakAsClaireOptions): Promise<boolean> {
   const { text, levelId, settings, onStart, onEnd, onGeminiTtsChars, onEngineUsed } = options;
   const apiKey = settings.geminiApiKey.trim();
@@ -545,7 +669,6 @@ async function speakWithGeminiTTS(options: SpeakAsClaireOptions): Promise<boolea
   return false;
 }
 
-// Tier B: OpenAI gpt-4o-mini-tts (Natural Boston East Coast conversational acting instructions)
 async function speakWithOpenAITTS(options: SpeakAsClaireOptions): Promise<boolean> {
   const { text, levelId, settings, onStart, onEnd, onOpenAITtsChars, onEngineUsed } = options;
   const apiKey = settings.openaiApiKey.trim();
@@ -597,7 +720,6 @@ async function speakWithOpenAITTS(options: SpeakAsClaireOptions): Promise<boolea
   }
 }
 
-// Tier C: Localhost Built-in Conversational Neural Engine (en-US-EmmaMultilingualNeural, ₩0)
 async function speakWithLocalNeuralEngine(options: SpeakAsClaireOptions): Promise<boolean> {
   if (localTtsAvailableCache === false) return false;
 
@@ -637,7 +759,6 @@ async function speakWithLocalNeuralEngine(options: SpeakAsClaireOptions): Promis
   }
 }
 
-// Tier D: Pre-generated Conversational Studio MP3s (./audio/<clipId>.mp3) for ALL 30 GitHub Pages Demo clips (₩0!)
 async function speakWithPrerecordedClip(options: SpeakAsClaireOptions): Promise<boolean> {
   const { clipId, onStart, onEnd, onEngineUsed } = options;
   if (!clipId) return false;
@@ -673,31 +794,26 @@ export async function speakAsClaire(options: SpeakAsClaireOptions): Promise<void
       (settings.ttsMode === 'auto' && settings.provider === 'openai')) &&
     Boolean(settings.openaiApiKey.trim());
 
-  // 1. Flagship Gemini 3.8 Flash TTS (Expressive Boston Acting + Inline Vocal Tags)
   if (wantsGeminiTts) {
     const ok = await speakWithGeminiTTS({ ...options, text: cleanText });
     if (ok) return;
   }
 
-  // 2. OpenAI gpt-4o-mini-tts Coral (Expressive Boston Instructions)
   if (wantsOpenAITts) {
     const ok = await speakWithOpenAITTS({ ...options, text: cleanText });
     if (ok) return;
   }
 
-  // 3. Built-in Localhost Studio Conversational Engine (en-US-EmmaMultilingualNeural, ₩0)
   if (settings.ttsMode !== 'browser') {
     const ok = await speakWithLocalNeuralEngine({ ...options, text: cleanText });
     if (ok) return;
   }
 
-  // 4. Pre-generated Conversational Studio MP3s (All 17 topics + 12 Demo replies + Voice preview, ₩0 on GitHub Pages!)
   if (settings.ttsMode !== 'browser' && options.clipId) {
     const ok = await speakWithPrerecordedClip({ ...options, text: cleanText });
     if (ok) return;
   }
 
-  // 5. Anti-Konglish Hardened Browser Fallback (with transparent notice when using non-AI browser voice)
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     onError?.('이 브라우저에서는 음성 읽기 기능을 지원하지 않아요.');
     onEnd?.();
@@ -711,7 +827,7 @@ export async function speakAsClaire(options: SpeakAsClaireOptions): Promise<void
   if (!chosenVoice) {
     onEngineUsed?.('⚠️ 기기 원어민 음성 없음 · Gemini 키 권장');
     onError?.(
-      '현재 브라우저에 미국 영어 원어민 음성이 없어 콩글리쉬 재생을 차단했어요. 부모님·비용 탭에서 무료 Gemini API 키를 넣으면 100% 보스턴 네이티브 연기형 AI 음성(Gemini 3.8 Flash TTS)으로 바로 말해요!',
+      '현재 브라우저에 미국 영어 원어민 음성이 없어 콩글리쉬 재생을 차단했어요. 부모님 설정에서 무료 Gemini API 키를 넣으면 100% 보스턴 네이티브 AI 음성으로 바로 말해요!',
     );
     onEnd?.();
     return;
@@ -720,12 +836,6 @@ export async function speakAsClaire(options: SpeakAsClaireOptions): Promise<void
   const isNeuralBrowserVoice = /natural|neural|online|enhanced|premium/i.test(
     chosenVoice.name,
   );
-  if (!isNeuralBrowserVoice && !settings.geminiApiKey.trim() && !settings.openaiApiKey.trim()) {
-    onError?.(
-      '지금 문장은 무료 체험에 없는 새 문장이라 기기 기본 음성이 재생됐어요. 부모님·비용 탭에서 무료 Gemini API 키를 입력하면 모든 자유 문장도 100% 보스턴 네이티브 성우급(Gemini 3.8 Flash TTS)으로 말해요!',
-    );
-  }
-
   onEngineUsed?.(
     isNeuralBrowserVoice
       ? `🇺🇸 기기 뉴럴 원어민 (${chosenVoice.name.replace(/Microsoft |Google /g, '')})`
@@ -736,13 +846,10 @@ export async function speakAsClaire(options: SpeakAsClaireOptions): Promise<void
     const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.voice = chosenVoice;
     utterance.lang = chosenVoice.lang || 'en-US';
-    // Brisk natural American tempo (never slow syllable-by-syllable reading)
     utterance.rate = Math.min(1.16, Math.max(1.02, level.speechRate + 0.06));
     utterance.pitch = 1.0;
 
-    utterance.onstart = () => {
-      onStart?.();
-    };
+    utterance.onstart = () => onStart?.();
     utterance.onend = () => {
       onEnd?.();
       resolve();
@@ -760,7 +867,8 @@ export async function speakAsClaire(options: SpeakAsClaireOptions): Promise<void
 }
 
 // ==========================================
-// Speech-to-Text (Web Speech Recognition)
+// Galaxy S25 Edge & Mobile-Hardened Speech-to-Text
+// Fixes Android Chrome duplicate-final bug + adds 1.6s kid-friendly pause tolerance!
 // ==========================================
 
 interface SpeechRecognitionAlternativeLike {
@@ -838,54 +946,102 @@ export function createSpeechRecognizer(
   const Ctor = getSpeechRecognitionConstructor();
   if (!Ctor) return null;
 
+  const isAndroid =
+    typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
+
   const recognition = new Ctor();
   recognition.lang = 'en-US';
-  recognition.continuous = false;
+  // On Android Chrome (Galaxy S25 Edge), continuous=false avoids duplicate transcript loops & HAL freezes!
+  recognition.continuous = !isAndroid;
   recognition.interimResults = true;
   recognition.maxAlternatives = 1;
 
-  let finalTranscript = '';
+  let committedFinals: string[] = [];
+  let latestCombined = '';
+  let emittedFinal = false;
+  let silenceTimer: number | null = null;
+
+  const clearSilenceTimer = () => {
+    if (silenceTimer !== null) {
+      window.clearTimeout(silenceTimer);
+      silenceTimer = null;
+    }
+  };
+
+  const commitIfReady = () => {
+    clearSilenceTimer();
+    if (emittedFinal) return;
+    const text = (committedFinals.join(' ') || latestCombined).trim();
+    if (text) {
+      emittedFinal = true;
+      playSoftMicCue('sent');
+      callbacks.onFinalResult?.(text);
+    }
+  };
 
   recognition.onstart = () => {
-    finalTranscript = '';
+    committedFinals = [];
+    latestCombined = '';
+    emittedFinal = false;
+    playSoftMicCue('start');
     callbacks.onStart?.();
   };
 
   recognition.onresult = (event) => {
+    // Rebuild cleanly from event.results to eliminate Android Chrome duplicate-segment bugs
+    const finals: string[] = [];
     let interim = '';
-    for (let i = event.resultIndex; i < event.results.length; i += 1) {
+    for (let i = 0; i < event.results.length; i += 1) {
       const result = event.results[i];
-      const text = result[0]?.transcript ?? '';
+      const segment = (result[0]?.transcript ?? '').trim();
+      if (!segment) continue;
       if (result.isFinal) {
-        finalTranscript += text;
+        // Deduplicate adjacent identical segments emitted by Android WebSpeech
+        if (finals[finals.length - 1]?.toLowerCase() !== segment.toLowerCase()) {
+          finals.push(segment);
+        }
       } else {
-        interim += text;
+        interim = interim ? `${interim} ${segment}` : segment;
       }
     }
 
-    const combined = (finalTranscript + ' ' + interim).trim();
-    if (combined) {
-      callbacks.onInterimResult?.(combined);
+    committedFinals = finals;
+    latestCombined = [...finals, interim].filter(Boolean).join(' ').trim();
+
+    if (latestCombined) {
+      callbacks.onInterimResult?.(latestCombined);
+    }
+
+    // 1.6s kid-friendly pause tolerance: gives 8-year-old Olivia room to think, then stops cleanly to send!
+    clearSilenceTimer();
+    if (latestCombined) {
+      silenceTimer = window.setTimeout(() => {
+        try {
+          recognition.stop();
+        } catch {
+          commitIfReady();
+        }
+      }, 1600);
     }
   };
 
   recognition.onerror = (event) => {
+    clearSilenceTimer();
     if (event.error === 'aborted' || event.error === 'no-speech') {
       callbacks.onEnd?.();
       return;
     }
     const friendlyMessage =
-      event.error === 'not-allowed'
-        ? '마이크 권한이 필요해요! 주소창 왼쪽 자물쇠(또는 마이크) 아이콘에서 허용해 주세요.'
-        : `마이크 인식에 작은 문제가 생겼어요 (${event.error}). 채팅 입력창으로도 바로 대화할 수 있어요!`;
+      event.error === 'not-allowed' || event.error === 'service-not-allowed'
+        ? '갤럭시 마이크 권한이 필요해요! 주소창 왼쪽 자물쇠(또는 사이트 설정)에서 마이크를 허용해 주세요.'
+        : event.error === 'audio-capture'
+          ? '마이크를 다른 앱이 사용 중이거나 접근할 수 없어요. 잠시 후 다시 마이크 버튼을 눌러주세요!'
+          : `마이크 인식에 작은 문제가 생겼어요 (${event.error}). 다시 눌러 말하거나 아래에 입력할 수 있어요!`;
     callbacks.onError?.(friendlyMessage);
   };
 
   recognition.onend = () => {
-    const cleanFinal = finalTranscript.trim();
-    if (cleanFinal) {
-      callbacks.onFinalResult?.(cleanFinal);
-    }
+    commitIfReady();
     callbacks.onEnd?.();
   };
 
@@ -898,13 +1054,16 @@ export function createSpeechRecognizer(
       }
     },
     stop: () => {
+      clearSilenceTimer();
       try {
         recognition.stop();
       } catch {
-        // Already stopped
+        commitIfReady();
       }
     },
     abort: () => {
+      clearSilenceTimer();
+      emittedFinal = true; // Prevent sending partial audio when aborted by interruption
       try {
         recognition.abort();
       } catch {

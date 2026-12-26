@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Video } from 'lucide-react';
 import { subscribeAudioEnergy } from '../services/speechEngine';
+import {
+  loadCachedAvatarVideos,
+  type AvatarVideoState,
+} from '../services/videoAvatarEngine';
 import type { DailyTheme, TeacherMood } from '../types';
 
 export interface ExpressiveClaireCanvasProps {
@@ -11,7 +15,17 @@ export interface ExpressiveClaireCanvasProps {
   isListening: boolean;
   isThinking: boolean;
   compact?: boolean;
+  videoRefreshKey?: number;
 }
+
+type PoseKey = 'greeting' | 'talking' | 'listening' | 'cheering' | 'thinking';
+
+const POSE_ASSETS: Record<Exclude<PoseKey, 'greeting'>, string> = {
+  talking: './assets/claire-pose-talking.jpg',
+  listening: './assets/claire-pose-listening.jpg',
+  cheering: './assets/claire-pose-cheering.jpg',
+  thinking: './assets/claire-pose-thinking.jpg',
+};
 
 const EXPRESSION_LABELS: Record<
   TeacherMood,
@@ -19,38 +33,38 @@ const EXPRESSION_LABELS: Record<
 > = {
   waving: {
     emoji: '👋',
-    text: '환하게 인사 중',
-    glowColor: 'rgba(251, 191, 36, 0.35)',
+    text: '반갑게 손 흔들며 인사 중',
+    glowColor: 'rgba(251, 191, 36, 0.32)',
     sparkles: false,
   },
   cheering: {
-    emoji: '😄',
-    text: '신나게 웃으며 응원 중!',
-    glowColor: 'rgba(249, 112, 82, 0.42)',
+    emoji: '👏',
+    text: '활짝 웃으며 박수 응원 중!',
+    glowColor: 'rgba(249, 112, 82, 0.40)',
     sparkles: true,
   },
   curious: {
-    emoji: '✨',
+    emoji: '🤔',
     text: '호기심 반짝! 흥미진진',
-    glowColor: 'rgba(56, 189, 248, 0.38)',
+    glowColor: 'rgba(56, 189, 248, 0.36)',
     sparkles: false,
   },
   proud: {
     emoji: '🥰',
     text: '감동 & 폭풍 칭찬 중!',
-    glowColor: 'rgba(251, 191, 36, 0.48)',
+    glowColor: 'rgba(251, 191, 36, 0.46)',
     sparkles: true,
   },
   listening: {
     emoji: '👂',
-    text: '고개 끄덕이며 경청 중...',
+    text: '올리비아 이야기 집중 경청 중',
     glowColor: 'rgba(56, 189, 248, 0.45)',
     sparkles: false,
   },
   thinking: {
     emoji: '💭',
     text: '재미있는 대답 생각 중...',
-    glowColor: 'rgba(91, 185, 140, 0.38)',
+    glowColor: 'rgba(91, 185, 140, 0.36)',
     sparkles: false,
   },
 };
@@ -63,273 +77,169 @@ export const ExpressiveClaireCanvas: React.FC<ExpressiveClaireCanvasProps> = ({
   isListening,
   isThinking,
   compact = false,
+  videoRefreshKey = 0,
 }) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const imgRef = useRef<HTMLImageElement | null>(null);
-  const [imgLoaded, setImgLoaded] = useState(false);
+  const [cachedVideos, setCachedVideos] = useState<Partial<Record<AvatarVideoState, string>>>({});
+  const [availablePoses, setAvailablePoses] = useState<Partial<Record<PoseKey, string>>>({});
+  const [talkGestureBeat, setTalkGestureBeat] = useState(0);
+  const [liveEnergy, setLiveEnergy] = useState(0);
+  const rafEnergyRef = useRef(0);
 
-  const energyRef = useRef(0);
-  const smoothMouthRef = useRef(0);
-  const stateRef = useRef({ mood, isSpeaking, isListening, isThinking });
-  stateRef.current = { mood, isSpeaking, isListening, isThinking };
-
-  // Subscribe to real-time 60fps Web Audio API speech amplitude
+  // Load any user-generated real human MP4 loops from IndexedDB (0ms replay!)
   useEffect(() => {
-    return subscribeAudioEnergy((energy) => {
-      energyRef.current = energy;
+    let active = true;
+    void loadCachedAvatarVideos().then((urls) => {
+      if (active) setCachedVideos(urls);
     });
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [videoRefreshKey]);
 
-  // Load current daily Ms. Claire portrait image
+  // Preload all real-human gesture poses (only register those that exist cleanly)
   useEffect(() => {
     let cancelled = false;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      if (cancelled) return;
-      imgRef.current = img;
-      setImgLoaded(true);
-    };
-    img.onerror = () => {
-      if (cancelled) return;
-      if (!portraitUrl.endsWith('claire-teacher.jpg')) {
-        img.src = './assets/claire-teacher.jpg';
-      }
-    };
-    img.src = portraitUrl;
+    const entries = Object.entries(POSE_ASSETS) as Array<[Exclude<PoseKey, 'greeting'>, string]>;
+    entries.forEach(([key, url]) => {
+      const img = new Image();
+      img.onload = () => {
+        if (!cancelled) {
+          setAvailablePoses((prev) => ({ ...prev, [key]: url }));
+        }
+      };
+      img.src = url;
+    });
     return () => {
       cancelled = true;
     };
-  }, [portraitUrl]);
-
-  // 60fps Lifelike Facial Animation Loop (Audio-driven Lip-Sync + Natural Blinking + Emotional Head Motion)
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let rafId = 0;
-    let nextBlinkAt = performance.now() + 2600 + Math.random() * 2400;
-    let blinkProgress = 0;
-    let isBlinking = false;
-
-    const render = (now: number) => {
-      rafId = window.requestAnimationFrame(render);
-
-      const img = imgRef.current;
-      if (!img || !img.naturalWidth) return;
-
-      const {
-        mood: curMood,
-        isSpeaking: speaking,
-        isListening: listening,
-        isThinking: thinking,
-      } = stateRef.current;
-
-      const cw = canvas.width;
-      const ch = canvas.height;
-      const iw = img.naturalWidth;
-      const ih = img.naturalHeight;
-
-      // Compute target mouth openness from live audio energy (with natural syllable ripple fallback when speaking)
-      let targetMouth = 0;
-      if (speaking) {
-        const live = energyRef.current;
-        if (live > 0.02) {
-          targetMouth = Math.min(1, live * 1.35);
-        } else {
-          // Organic speech-syllable envelope fallback if audio node is muted/browser-synthesized
-          targetMouth =
-            0.22 +
-            0.38 * Math.abs(Math.sin(now * 0.013)) +
-            0.25 * Math.abs(Math.sin(now * 0.021 + 1.1));
-        }
-      }
-      // Smooth spring interpolation for natural jaw movement
-      smoothMouthRef.current += (targetMouth - smoothMouthRef.current) * 0.34;
-      const mouth = smoothMouthRef.current;
-
-      // Natural eye blink scheduler every 3.0 ~ 5.5s
-      if (!isBlinking && now >= nextBlinkAt) {
-        isBlinking = true;
-        blinkProgress = 0;
-      }
-      let blinkAmount = 0;
-      if (isBlinking) {
-        blinkProgress += 0.14; // ~140ms full blink
-        blinkAmount = Math.sin(Math.min(Math.PI, blinkProgress * Math.PI));
-        if (blinkProgress >= 1) {
-          isBlinking = false;
-          blinkAmount = 0;
-          nextBlinkAt = now + 2900 + Math.random() * 2600;
-        }
-      }
-
-      // Organic breathing, listening nod, curious head tilt, and joyful cheer bounce
-      const breathY = Math.sin(now * 0.0018) * 2.2;
-      const listeningNodY = listening ? Math.sin(now * 0.0046) * 4.2 : 0;
-      const cheerBounceY =
-        curMood === 'cheering' || curMood === 'proud'
-          ? Math.sin(now * 0.0065) * 3.0
-          : 0;
-      const speakingHeadNodY = speaking ? mouth * 2.4 : 0;
-
-      const tiltRad =
-        curMood === 'curious' || thinking
-          ? Math.sin(now * 0.0022) * 0.026 + 0.018
-          : listening
-            ? Math.sin(now * 0.002) * 0.016
-            : speaking
-              ? Math.sin(now * 0.0035) * 0.014
-              : Math.sin(now * 0.0011) * 0.007;
-
-      const baseScale = listening ? 1.045 : speaking ? 1.035 : 1.015;
-      const breathScale = baseScale + Math.sin(now * 0.0018) * 0.005;
-
-      // Compute cover crop focusing nicely on Ms. Claire's upper torso & face
-      const imgAspect = iw / ih;
-      const canvasAspect = cw / ch;
-      let drawW = cw;
-      let drawH = ch;
-      let offsetX = 0;
-      let offsetY = 0;
-
-      if (imgAspect > canvasAspect) {
-        drawH = ch;
-        drawW = ch * imgAspect;
-        offsetX = (cw - drawW) / 2;
-      } else {
-        drawW = cw;
-        drawH = cw / imgAspect;
-        // Anchor near top-face framing so her head & eyes are always centered cleanly
-        offsetY = (ch - drawH) * 0.18;
-      }
-
-      ctx.clearRect(0, 0, cw, ch);
-      ctx.save();
-
-      // Apply organic camera-like head/breathing transform around face center
-      const pivotX = cw * 0.5;
-      const pivotY = ch * 0.42;
-      ctx.translate(pivotX, pivotY + breathY + listeningNodY + cheerBounceY + speakingHeadNodY);
-      ctx.rotate(tiltRad);
-      ctx.scale(breathScale, breathScale);
-      ctx.translate(-pivotX, -pivotY);
-
-      // 1. Draw base crisp portrait
-      ctx.drawImage(img, 0, 0, iw, ih, offsetX, offsetY, drawW, drawH);
-
-      // 2. Seamless 16-strip continuous sinusoidal jaw & mouth motion (ZERO seam, ZERO double-lip!)
-      // Smoothly stretches lower-mouth to chin region where displacement is 0 at top & bottom boundaries
-      if (mouth > 0.025) {
-        const bandTopFrac = 0.422;
-        const bandBotFrac = 0.535;
-        const strips = 16;
-        const maxStretchPx = mouth * (drawH * 0.0085);
-
-        const srcBandTop = ih * bandTopFrac;
-        const srcBandH = ih * (bandBotFrac - bandTopFrac);
-        const dstBandTop = offsetY + drawH * bandTopFrac;
-        const dstBandH = drawH * (bandBotFrac - bandTopFrac);
-
-        for (let i = 0; i < strips; i += 1) {
-          const t0 = i / strips;
-          const t1 = (i + 1) / strips;
-          // Continuous C1-smooth bell curve: zero displacement at t=0 and t=1, smooth peak at lower lip/chin
-          const disp0 = Math.sin(t0 * Math.PI) * maxStretchPx;
-          const disp1 = Math.sin(t1 * Math.PI) * maxStretchPx;
-
-          const sy = srcBandTop + t0 * srcBandH;
-          const sh = (t1 - t0) * srcBandH;
-          const dy = dstBandTop + t0 * dstBandH + disp0;
-          const dh = (t1 - t0) * dstBandH + (disp1 - disp0) + 0.6;
-
-          ctx.drawImage(img, 0, sy, iw, sh, offsetX, dy, drawW, dh);
-        }
-      }
-
-      // 3. Natural Subtle Eye Blinking (every 3~5.5s, 140ms soft eyelid close)
-      if (blinkAmount > 0.05) {
-        const leftEyeX = offsetX + drawW * 0.458;
-        const rightEyeX = offsetX + drawW * 0.562;
-        const eyeY = offsetY + drawH * 0.335;
-        const eyeRx = drawW * 0.042;
-        const eyeRy = drawH * 0.015 * blinkAmount;
-
-        ctx.save();
-        ctx.fillStyle = `rgba(214, 174, 148, ${0.78 * blinkAmount})`;
-        ctx.beginPath();
-        ctx.ellipse(leftEyeX, eyeY, eyeRx, eyeRy, -0.05, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(rightEyeX, eyeY - drawH * 0.006, eyeRx, eyeRy, -0.05, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Delicate lash curve when closed
-        ctx.strokeStyle = `rgba(68, 48, 38, ${0.55 * blinkAmount})`;
-        ctx.lineWidth = Math.max(1.2, drawW * 0.003);
-        ctx.beginPath();
-        ctx.arc(leftEyeX, eyeY, eyeRx * 0.82, 0.15, Math.PI - 0.15);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(rightEyeX, eyeY - drawH * 0.006, eyeRx * 0.82, 0.15, Math.PI - 0.15);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 4. Warm emotional sunlit bloom when cheering / proud
-      if (curMood === 'cheering' || curMood === 'proud') {
-        const bloom = ctx.createRadialGradient(
-          cw * 0.5,
-          ch * 0.36,
-          cw * 0.08,
-          cw * 0.5,
-          ch * 0.42,
-          cw * 0.65,
-        );
-        bloom.addColorStop(0, 'rgba(255, 232, 163, 0.10)');
-        bloom.addColorStop(1, 'rgba(255, 232, 163, 0)');
-        ctx.fillStyle = bloom;
-        ctx.fillRect(0, 0, cw, ch);
-      }
-
-      ctx.restore();
-    };
-
-    rafId = window.requestAnimationFrame(render);
-    return () => window.cancelAnimationFrame(rafId);
   }, []);
+
+  // Subscribe to real-time speech energy for smooth acoustic halo & sound wave bars (NO distorted face stretching!)
+  useEffect(() => {
+    return subscribeAudioEnergy((energy) => {
+      if (Math.abs(energy - rafEnergyRef.current) > 0.04) {
+        rafEnergyRef.current = energy;
+        setLiveEnergy(energy);
+      }
+    });
+  }, []);
+
+  // While Ms. Claire speaks, gently alternate natural real-human conversational gestures every ~2.6s
+  useEffect(() => {
+    if (!isSpeaking) {
+      setTalkGestureBeat(0);
+      return undefined;
+    }
+    const id = window.setInterval(() => {
+      setTalkGestureBeat((b) => (b + 1) % 3);
+    }, 2600);
+    return () => window.clearInterval(id);
+  }, [isSpeaking]);
+
+  // Select which authentic real-human gesture pose to display (ZERO fake eye ovals, ZERO warped skin!)
+  const resolveActivePose = (): PoseKey => {
+    if (isListening) return availablePoses.listening ? 'listening' : 'greeting';
+    if (isThinking) return availablePoses.thinking ? 'thinking' : 'greeting';
+    if (isSpeaking) {
+      if ((mood === 'cheering' || mood === 'proud') && talkGestureBeat === 1) {
+        return availablePoses.cheering || availablePoses.thinking ? (availablePoses.cheering ? 'cheering' : 'thinking') : 'greeting';
+      }
+      if (talkGestureBeat === 1 && availablePoses.thinking) {
+        return 'thinking';
+      }
+      if (talkGestureBeat === 2 && availablePoses.listening) {
+        return 'listening';
+      }
+      return availablePoses.talking ? 'talking' : 'greeting';
+    }
+    if ((mood === 'cheering' || mood === 'proud') && availablePoses.cheering) {
+      return 'cheering';
+    }
+    if (mood === 'curious' && availablePoses.thinking) {
+      return 'thinking';
+    }
+    return availablePoses.listening && mood !== 'waving' ? 'listening' : 'greeting';
+  };
+
+  const activePose = resolveActivePose();
+
+  // Check if a real photorealistic AI video loop is available for the current state
+  const targetVideoState: AvatarVideoState =
+    isSpeaking
+      ? mood === 'cheering' || mood === 'proud'
+        ? 'cheering'
+        : 'talking'
+      : mood === 'cheering' || mood === 'proud'
+        ? 'cheering'
+        : 'listening';
+  const activeVideoUrl =
+    cachedVideos[targetVideoState] || cachedVideos.talking || cachedVideos.listening;
 
   const expr = EXPRESSION_LABELS[isListening ? 'listening' : isThinking ? 'thinking' : mood];
 
+  const poseList: Array<{ key: PoseKey; src: string }> = [
+    { key: 'greeting', src: portraitUrl },
+    ...(availablePoses.talking ? [{ key: 'talking' as PoseKey, src: availablePoses.talking }] : []),
+    ...(availablePoses.listening ? [{ key: 'listening' as PoseKey, src: availablePoses.listening }] : []),
+    ...(availablePoses.cheering ? [{ key: 'cheering' as PoseKey, src: availablePoses.cheering }] : []),
+    ...(availablePoses.thinking ? [{ key: 'thinking' as PoseKey, src: availablePoses.thinking }] : []),
+  ];
+
   return (
     <div className="relative w-full h-full select-none">
-      {/* Live Voice-Reactive Rim Halo */}
+      {/* Live Audio-Reactive Warm Halo */}
       <div
         aria-hidden="true"
-        className={`absolute -inset-1.5 rounded-[2rem] transition-opacity duration-300 pointer-events-none blur-md ${
-          isSpeaking || isListening ? 'opacity-100 animate-pulse' : 'opacity-40'
-        }`}
-        style={{ background: expr.glowColor }}
+        className="absolute -inset-1.5 rounded-[2rem] transition-all duration-300 pointer-events-none blur-md"
+        style={{
+          background: expr.glowColor,
+          opacity: isSpeaking ? 0.55 + liveEnergy * 0.45 : isListening ? 0.85 : 0.35,
+          transform: isSpeaking ? `scale(${1 + liveEnergy * 0.02})` : 'scale(1)',
+        }}
       />
 
-      {/* Main Photorealistic Animated Canvas Container */}
-      <div className="relative w-full h-full rounded-[1.75rem] overflow-hidden bg-cream shadow-soft ring-2 ring-white/80">
-        <canvas
-          ref={canvasRef}
-          width={compact ? 420 : 680}
-          height={compact ? 500 : 760}
-          className="w-full h-full object-cover block"
-        />
-
-        {/* Instant fallback image while canvas first loads */}
-        {!imgLoaded && (
-          <img
-            src={portraitUrl}
-            alt="Ms. Claire"
-            className="absolute inset-0 w-full h-full object-cover object-top"
+      {/* Real-Human Video / Multi-Pose Gesture Stage */}
+      <div className="relative w-full h-full rounded-[1.75rem] overflow-hidden bg-cream shadow-soft ring-2 ring-white/90">
+        {activeVideoUrl ? (
+          /* Mode A: True Real-Human Seamless Looping Video (Gemini Omni 1.2 Flash) */
+          <video
+            key={activeVideoUrl}
+            src={activeVideoUrl}
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="w-full h-full object-cover object-top transition-opacity duration-500"
           />
+        ) : (
+          /* Mode B: Silky Photorealistic Multi-Pose Real-Human Gesture Crossfade (ZERO fake ovals!) */
+          <div className="relative w-full h-full overflow-hidden">
+            {poseList.map((item) => {
+              const isVisible = item.key === activePose;
+              return (
+                <img
+                  key={item.key}
+                  src={item.src}
+                  alt={`Ms. Claire — ${item.key}`}
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    if (!target.src.endsWith('claire-teacher.jpg')) {
+                      target.src = './assets/claire-teacher.jpg';
+                    }
+                  }}
+                  className={`absolute inset-0 w-full h-full object-cover object-top transition-all duration-700 ease-out will-change-transform ${
+                    isVisible
+                      ? isListening
+                        ? 'opacity-100 scale-[1.03]'
+                        : isSpeaking
+                          ? 'opacity-100 scale-[1.02]'
+                          : 'opacity-100 scale-100'
+                      : 'opacity-0 scale-[1.01] pointer-events-none'
+                  }`}
+                />
+              );
+            })}
+          </div>
         )}
 
         {/* Top-left Daily Classroom Theme Badge */}
@@ -353,7 +263,9 @@ export const ExpressiveClaireCanvas: React.FC<ExpressiveClaireCanvasProps> = ({
                   : 'bg-emerald-400'
             }`}
           />
-          <span>{isSpeaking ? 'SPEAKING' : isListening ? 'LISTENING' : 'BOSTON LIVE'}</span>
+          <span>
+            {activeVideoUrl ? 'HD VIDEO' : isSpeaking ? 'SPEAKING' : isListening ? 'LISTENING' : 'BOSTON LIVE'}
+          </span>
         </div>
 
         {/* Floating Celebration Sparkles when Proud / Cheering */}
@@ -364,37 +276,34 @@ export const ExpressiveClaireCanvas: React.FC<ExpressiveClaireCanvasProps> = ({
           </div>
         )}
 
-        {/* Bottom Gradient + Expression & Lip-Sync Indicator */}
+        {/* Bottom Gradient + Natural Expression Badge + Live Voice Equalizer */}
         <div className="absolute inset-x-0 bottom-0 pt-10 pb-3 px-3 bg-gradient-to-t from-slate-900/60 via-slate-900/20 to-transparent flex items-end justify-between gap-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/92 backdrop-blur-md text-slate-800 text-xs font-extrabold shadow-sm">
             <span aria-hidden="true">{expr.emoji}</span>
             <span>{expr.text}</span>
           </div>
 
-          {isSpeaking && (
+          {isSpeaking ? (
             <div
               aria-label="Ms. Claire speaking voice wave"
-              className="inline-flex items-end gap-0.5 h-5 px-2.5 py-1 rounded-full bg-coral-500/90 backdrop-blur-md shadow-sm"
+              className="inline-flex items-end gap-1 h-6 px-3 py-1 rounded-full bg-coral-500/95 backdrop-blur-md shadow-sm"
             >
-              {[0, 1, 2, 3, 4].map((bar) => (
+              {[0.6, 1.0, 0.75, 0.95, 0.65].map((mult, idx) => (
                 <span
-                  key={bar}
-                  className="w-1 bg-white rounded-full animate-waveBar"
+                  key={idx}
+                  className="w-1 bg-white rounded-full transition-all duration-75"
                   style={{
-                    height: `${bar % 2 === 0 ? 12 : 16}px`,
-                    animationDelay: `${bar * 100}ms`,
+                    height: `${Math.max(5, Math.round((liveEnergy > 0.05 ? liveEnergy : 0.65) * 16 * mult))}px`,
                   }}
                 />
               ))}
             </div>
-          )}
-
-          {!isSpeaking && !compact && (
+          ) : !compact ? (
             <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/85 backdrop-blur-md text-[11px] font-bold text-coral-600 shadow-sm">
-              <Sparkles className="w-3 h-3" />
+              {activeVideoUrl ? <Video className="w-3 h-3" /> : <Sparkles className="w-3 h-3" />}
               <span>Ms. Claire</span>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

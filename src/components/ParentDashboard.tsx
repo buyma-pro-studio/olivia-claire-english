@@ -30,6 +30,12 @@ import type {
 } from '../types';
 import { LevelSwitcher } from './LevelSwitcher';
 import { CostEstimator, type CostEstimatorProps } from './CostEstimator';
+import {
+  clearCachedAvatarVideos,
+  generateRealHumanVideoLoop,
+  saveCachedAvatarVideo,
+  type AvatarVideoState,
+} from '../services/videoAvatarEngine';
 
 export interface ParentDashboardProps {
   settings: AppSettings;
@@ -45,6 +51,7 @@ export interface ParentDashboardProps {
   onStartKidVideoCall: (topicOrCustom: import('../types').TopicCard | string) => void;
   onTestVoice: () => void;
   onDesignBostonVoice?: () => Promise<{ voiceId: string; playedPreview: boolean; error?: string }>;
+  onVideosUpdated?: () => void;
   onResetProgress: () => void;
   costSummary: CostEstimatorProps['costSummary'];
   costPresets: CostEstimatorProps['presets'];
@@ -147,6 +154,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   onStartKidVideoCall,
   onTestVoice,
   onDesignBostonVoice,
+  onVideosUpdated,
   onResetProgress,
   costSummary,
   costPresets,
@@ -159,6 +167,8 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   const [selectedSetupTopicId, setSelectedSetupTopicId] = useState(activeTopicId);
   const [customSetupTopic, setCustomSetupTopic] = useState('');
   const [copiedShareLink, setCopiedShareLink] = useState(false);
+  const [videoGenBusy, setVideoGenBusy] = useState<AvatarVideoState | null>(null);
+  const [videoGenMsg, setVideoGenMsg] = useState<string | null>(null);
 
   const sortedVoices = useMemo(() => {
     const usVoices = availableVoices.filter((v) => v.lang.toLowerCase().startsWith('en-us'));
@@ -716,6 +726,100 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                         </button>
                       );
                     })}
+                  </div>
+                </div>
+
+                {/* Real-Human Moving Video Studio (Gemini Omni 1.2 Flash or Custom MP4 Upload) */}
+                <div className="rounded-2xl bg-gradient-to-br from-skyjoy-50 via-white to-coral-50 border border-skyjoy-200 p-4 space-y-3">
+                  <div>
+                    <div className="text-xs font-extrabold text-slate-800">
+                      🎬 실제 사람처럼 움직이는 Ms. Claire 화상 영상 스튜디오 (선택 업그레이드)
+                    </div>
+                    <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                      기본으로도 <strong>자연스러운 다중 실사 제스처 포즈</strong>가 매끄럽게 전환되며,
+                      아래 버튼으로 <strong>Gemini Omni AI 5초 실제 동영상 루프</strong>를 생성하거나
+                      직접 만든 짧은 MP4 영상을 올리면 실제 화상통화처럼 자연스럽게 움직입니다! (기기 저장 · 재생 비용 ₩0)
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {(
+                      [
+                        { state: 'talking' as AvatarVideoState, label: '🗣️ 자연 제스처 말하기' },
+                        { state: 'listening' as AvatarVideoState, label: '👂 고개 끄덕 경청' },
+                        { state: 'cheering' as AvatarVideoState, label: '👏 활짝 웃으며 박수' },
+                      ]
+                    ).map((item) => (
+                      <div
+                        key={item.state}
+                        className="rounded-xl bg-white border border-slate-200 p-2.5 space-y-1.5"
+                      >
+                        <div className="text-xs font-bold text-slate-700">{item.label}</div>
+                        <button
+                          type="button"
+                          disabled={videoGenBusy !== null || !settings.geminiApiKey.trim()}
+                          onClick={async () => {
+                            setVideoGenBusy(item.state);
+                            setVideoGenMsg(null);
+                            const res = await generateRealHumanVideoLoop({
+                              apiKey: settings.geminiApiKey,
+                              state: item.state,
+                              referencePortraitUrl: './assets/claire-teacher.jpg',
+                              onStatus: (m) => setVideoGenMsg(m),
+                            });
+                            setVideoGenBusy(null);
+                            if (res.ok) {
+                              setVideoGenMsg(`✅ "${item.label}" 실제 영상이 저장되었어요! 화상 대화에서 바로 움직입니다.`);
+                              onVideosUpdated?.();
+                            } else if (res.error) {
+                              setVideoGenMsg(`ℹ️ ${res.error}`);
+                            }
+                          }}
+                          className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${
+                            settings.geminiApiKey.trim() && videoGenBusy === null
+                              ? 'bg-skyjoy-500 hover:bg-skyjoy-600 text-white'
+                              : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                          }`}
+                        >
+                          {videoGenBusy === item.state ? 'AI 영상 생성 중...' : '✨ AI 영상 생성'}
+                        </button>
+                        <label className="block w-full text-center px-2 py-1 rounded-lg bg-cream hover:bg-coral-50 border border-orange-200 text-[10.5px] font-bold text-slate-600 cursor-pointer">
+                          📁 MP4 직접 올리기
+                          <input
+                            type="file"
+                            accept="video/mp4,video/webm"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              await saveCachedAvatarVideo(item.state, file);
+                              setVideoGenMsg(`✅ "${item.label}" MP4 영상이 적용되었어요!`);
+                              onVideosUpdated?.();
+                            }}
+                          />
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+
+                  {videoGenMsg && (
+                    <div className="text-[11px] font-bold text-slate-700 bg-white/90 rounded-xl px-3 py-2 border border-skyjoy-100">
+                      {videoGenMsg}
+                    </div>
+                  )}
+
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await clearCachedAvatarVideos();
+                        setVideoGenMsg('기본 실사 제스처 포즈 모드로 초기화했어요.');
+                        onVideosUpdated?.();
+                      }}
+                      className="text-[11px] font-bold text-slate-400 hover:text-slate-600 underline"
+                    >
+                      저장된 영상 초기화
+                    </button>
                   </div>
                 </div>
 
