@@ -249,10 +249,10 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
       )}
 
       {/* Main Face-to-Face Video Call Stage */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
         {/* Ms. Claire's Large Expressive Lip-Sync Video Frame */}
-        <div className="lg:col-span-6 xl:col-span-6 flex flex-col">
-          <div className="relative w-full aspect-[4/4.6] max-h-[540px] mx-auto">
+        <div className="md:col-span-5 lg:col-span-6 flex flex-col">
+          <div className="relative w-full aspect-[4/4.4] max-h-[470px] mx-auto">
             <ExpressiveClaireCanvas
               portraitUrl={dayTheme.portraitUrl}
               dayTheme={dayTheme}
@@ -265,7 +265,7 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
         </div>
 
         {/* Right Side: Live Subtitles, Olivia's Speech Mirror & Tactile Voice Call Controls */}
-        <div className="lg:col-span-6 xl:col-span-6 flex flex-col justify-between gap-4 bg-white/95 rounded-[2rem] p-5 border border-orange-100 shadow-soft">
+        <div className="md:col-span-7 lg:col-span-6 flex flex-col justify-between gap-4 bg-white/95 rounded-[2rem] p-4 sm:p-5 border border-orange-100 shadow-soft">
           {/* Live Subtitle & Dialogue Card */}
           <div className="space-y-3.5 flex-1">
             <div className="flex items-center justify-between gap-2">

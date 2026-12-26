@@ -220,67 +220,33 @@ export const ExpressiveClaireCanvas: React.FC<ExpressiveClaireCanvasProps> = ({
       // 1. Draw base crisp portrait
       ctx.drawImage(img, 0, 0, iw, ih, offsetX, offsetY, drawW, drawH);
 
-      // 2. Real-time Audio-Driven Lip-Sync Jaw & Mouth Motion
-      // In our aligned 3:4 Ms. Claire portraits, her lips sit around y = 39.2% ~ 44.2%, x = 44% ~ 59%
-      if (mouth > 0.03) {
-        const faceCenterX = offsetX + drawW * 0.515;
-        const mouthCenterY = offsetY + drawH * 0.415;
-        const jawWidth = drawW * 0.19;
-        const jawHeight = drawH * 0.085;
-        const jawDropPx = mouth * (drawH * 0.0115);
+      // 2. Seamless 16-strip continuous sinusoidal jaw & mouth motion (ZERO seam, ZERO double-lip!)
+      // Smoothly stretches lower-mouth to chin region where displacement is 0 at top & bottom boundaries
+      if (mouth > 0.025) {
+        const bandTopFrac = 0.422;
+        const bandBotFrac = 0.535;
+        const strips = 16;
+        const maxStretchPx = mouth * (drawH * 0.0085);
 
-        // Clip soft oval over lower lip + chin region and shift smoothly downward with voice amplitude
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(
-          faceCenterX,
-          mouthCenterY + jawHeight * 0.34,
-          jawWidth * 0.54,
-          jawHeight * 0.56,
-          0,
-          0,
-          Math.PI * 2,
-        );
-        ctx.clip();
+        const srcBandTop = ih * bandTopFrac;
+        const srcBandH = ih * (bandBotFrac - bandTopFrac);
+        const dstBandTop = offsetY + drawH * bandTopFrac;
+        const dstBandH = drawH * (bandBotFrac - bandTopFrac);
 
-        // Warm subtle inner-mouth depth right at lip parting so opening looks natural
-        const oralGrad = ctx.createRadialGradient(
-          faceCenterX,
-          mouthCenterY + 1,
-          1,
-          faceCenterX,
-          mouthCenterY + 2,
-          jawWidth * 0.28,
-        );
-        oralGrad.addColorStop(0, `rgba(74, 28, 28, ${0.42 * mouth})`);
-        oralGrad.addColorStop(0.6, `rgba(110, 48, 44, ${0.22 * mouth})`);
-        oralGrad.addColorStop(1, 'rgba(110, 48, 44, 0)');
-        ctx.fillStyle = oralGrad;
-        ctx.fillRect(
-          faceCenterX - jawWidth * 0.45,
-          mouthCenterY - 4,
-          jawWidth * 0.9,
-          jawHeight * 0.45 + jawDropPx,
-        );
+        for (let i = 0; i < strips; i += 1) {
+          const t0 = i / strips;
+          const t1 = (i + 1) / strips;
+          // Continuous C1-smooth bell curve: zero displacement at t=0 and t=1, smooth peak at lower lip/chin
+          const disp0 = Math.sin(t0 * Math.PI) * maxStretchPx;
+          const disp1 = Math.sin(t1 * Math.PI) * maxStretchPx;
 
-        // Redraw lower-lip & chin slice shifted gently down by jawDropPx
-        const srcMouthY = ih * 0.412;
-        const srcSliceH = ih * 0.082;
-        const dstMouthY = offsetY + drawH * 0.412;
-        const dstSliceH = drawH * 0.082;
+          const sy = srcBandTop + t0 * srcBandH;
+          const sh = (t1 - t0) * srcBandH;
+          const dy = dstBandTop + t0 * dstBandH + disp0;
+          const dh = (t1 - t0) * dstBandH + (disp1 - disp0) + 0.6;
 
-        ctx.drawImage(
-          img,
-          0,
-          srcMouthY,
-          iw,
-          srcSliceH,
-          offsetX,
-          dstMouthY + jawDropPx,
-          drawW,
-          dstSliceH,
-        );
-        ctx.restore();
+          ctx.drawImage(img, 0, sy, iw, sh, offsetX, dy, drawW, dh);
+        }
       }
 
       // 3. Natural Subtle Eye Blinking (every 3~5.5s, 140ms soft eyelid close)

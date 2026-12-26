@@ -897,7 +897,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
           </div>
           <div>
             <h2 className="font-display text-xl font-bold text-slate-800">
-              4. 월 1만원 미만 운영비 실시간 모니터
+              4. 월 2만원 이하 승인 예산 실시간 모니터
             </h2>
             <p className="text-xs text-slate-500">
               실제 사용된 토큰과 예상 요금을 투명하게 계산해 안심하고 사용하실 수 있어요.
