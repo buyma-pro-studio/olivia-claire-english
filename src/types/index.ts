@@ -81,11 +81,13 @@ export interface ChatMessage {
   growthPraise?: string;
   starsEarned?: number;
   quickReplies?: string[];
+  clipId?: string;
 }
 
 export interface AppSettings {
   provider: AIProvider;
   geminiApiKey: string;
+  geminiCustomVoiceId?: string;
   openaiApiKey: string;
   ttsMode: TTSMode;
   selectedVoiceURI: string;
@@ -147,6 +149,7 @@ export interface TeacherReplyResult {
   growthPraise: string;
   starsEarned: number;
   quickReplies: string[];
+  clipId?: string;
   detectedFavorite?: string;
   tokenUsage?: {
     inputTokens: number;

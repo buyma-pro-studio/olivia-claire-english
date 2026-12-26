@@ -41,6 +41,7 @@ export interface ParentDashboardProps {
   onChangeLevel: (id: CurriculumLevelId) => void;
   availableVoices: SpeechSynthesisVoice[];
   onTestVoice: () => void;
+  onDesignBostonVoice?: () => Promise<{ voiceId: string; playedPreview: boolean; error?: string }>;
   onResetProgress: () => void;
   costSummary: CostEstimatorProps['costSummary'];
   costPresets: CostEstimatorProps['presets'];
@@ -139,6 +140,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   onChangeLevel,
   availableVoices,
   onTestVoice,
+  onDesignBostonVoice,
   onResetProgress,
   costSummary,
   costPresets,
@@ -146,6 +148,8 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   const [showGeminiKey, setShowGeminiKey] = useState(false);
   const [showOpenaiKey, setShowOpenaiKey] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [designingVoice, setDesigningVoice] = useState(false);
+  const [voiceDesignMsg, setVoiceDesignMsg] = useState<string | null>(null);
 
   const sortedVoices = useMemo(() => {
     const usVoices = availableVoices.filter((v) => v.lang.toLowerCase().startsWith('en-us'));
@@ -477,15 +481,15 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                   </p>
                 </div>
 
-                {/* Gemini 3.8 Native East Coast TTS Toggle */}
+                {/* Gemini 3.8 Flash Native East Coast TTS Toggle */}
                 <label className="flex items-start justify-between gap-3 rounded-2xl bg-white border border-sage-200 p-4 cursor-pointer hover:border-sage-400 transition">
                   <div>
                     <div className="text-sm font-bold text-slate-800">
-                      🎙️ Gemini 3.8 보스턴 네이티브 원어민 AI 음성 사용하기 (강력 추천!)
+                      🎙️ Gemini 3.8 Flash 보스턴 네이티브 연기형 AI 음성 (강력 추천!)
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                      켜면 콩글리쉬 없는 100% 보스턴 원어민 성우급 음성(Zephyr)으로 아이패드·갤럭시 어디서나
-                      또렷하게 말해요! 무료 구간 ₩0, 유료 전환 시에도 월 1~2천원대입니다.
+                      또박또박 낭독체가 아닌 <strong>호흡·웃음·연음이 살아있는 진짜 미국 동부 교사 억양</strong>으로
+                      말해요! 무료 구간 ₩0, 유료 전환 시에도 월 약 ₩2,500~₩3,500 수준입니다.
                     </p>
                   </div>
                   <input
@@ -497,6 +501,56 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                     className="mt-1 h-5 w-5 rounded accent-sage-500 shrink-0 cursor-pointer"
                   />
                 </label>
+
+                {/* Gemini 3.8 Voice Design: 1-Click Custom Boston Claire Persona */}
+                {onDesignBostonVoice && (
+                  <div className="rounded-2xl bg-gradient-to-r from-sage-50 to-skyjoy-50 border border-sage-200 p-4 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-extrabold text-slate-800">
+                          ✨ Ms. Claire 보스턴 전용 원어민 목소리 생성 (Gemini 3.8 Voice Design)
+                        </div>
+                        <p className="text-[11px] text-slate-600 mt-0.5">
+                          한 번 생성하면 1년간 유지되는 28세 보스턴 초등 교사 전용 네이티브 보이스 ID를 발급받아 즉시 미리듣기해요!
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={designingVoice || !settings.geminiApiKey.trim()}
+                        onClick={async () => {
+                          setDesigningVoice(true);
+                          setVoiceDesignMsg(null);
+                          const res = await onDesignBostonVoice();
+                          setDesigningVoice(false);
+                          if (res.voiceId) {
+                            setVoiceDesignMsg(`✅ 보스턴 전용 보이스 생성 완료! (${res.voiceId.slice(0, 18)}...)`);
+                          } else if (res.error) {
+                            setVoiceDesignMsg(`⚠️ ${res.error}`);
+                          }
+                        }}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0 ${
+                          settings.geminiApiKey.trim() && !designingVoice
+                            ? 'bg-sage-500 hover:bg-sage-600 text-white shadow-sm'
+                            : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                        }`}
+                      >
+                        {designingVoice
+                          ? '생성 중...'
+                          : settings.geminiCustomVoiceId
+                            ? '🔄 보스턴 보이스 다시 생성'
+                            : '🎤 보스턴 전용 보이스 만들기'}
+                      </button>
+                    </div>
+                    {settings.geminiCustomVoiceId && !voiceDesignMsg && (
+                      <div className="text-[11px] font-bold text-sage-600">
+                        ✅ 전용 보스턴 보이스 활성화됨 ({settings.geminiCustomVoiceId.slice(0, 22)}...)
+                      </div>
+                    )}
+                    {voiceDesignMsg && (
+                      <div className="text-[11px] font-bold text-slate-700">{voiceDesignMsg}</div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 

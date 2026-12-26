@@ -38,17 +38,18 @@ function localNeuralTtsPlugin(): Plugin {
               return;
             }
             const allowedVoices = new Set([
-              'en-US-AvaNeural',
+              'en-US-EmmaMultilingualNeural',
               'en-US-AriaNeural',
-              'en-US-EmmaNeural',
+              'en-US-AvaMultilingualNeural',
+              'en-US-AvaNeural',
               'en-US-JennyNeural',
             ]);
             const voice = allowedVoices.has(parsed.voice || '')
               ? (parsed.voice as string)
-              : 'en-US-AvaNeural';
+              : 'en-US-EmmaMultilingualNeural';
             const rate = /^[+-]\d{1,2}%$/.test(parsed.rate || '')
               ? (parsed.rate as string)
-              : '+0%';
+              : '+6%';
 
             const scriptPath = path.resolve(process.cwd(), 'scripts', 'tts_cli.py');
             const proc = spawn('python', [scriptPath, voice, rate], {

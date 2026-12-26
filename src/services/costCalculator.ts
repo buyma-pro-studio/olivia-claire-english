@@ -32,8 +32,8 @@ const GEMINI_OUTPUT_USD_PER_M = 0.6;
 const OPENAI_INPUT_USD_PER_M = 0.15;
 const OPENAI_OUTPUT_USD_PER_M = 0.6;
 
-// Gemini 3.8 Flash-Lite TTS: ~$0.0015~$0.003 per 10s (~150 chars) -> ~$20/1M chars paid (Free Tier ₩0!)
-const GEMINI_TTS_USD_PER_M_CHARS = 18.0;
+// Gemini 3.8 Flash TTS (Flagship expressive acting): Free Tier ₩0, Paid ~$0.00225-$0.0045/10s (~$25/1M chars)
+const GEMINI_TTS_USD_PER_M_CHARS = 25.0;
 
 // OpenAI gpt-4o-mini-tts (coral voice): ~$15 / 1M characters
 const OPENAI_TTS_USD_PER_M_CHARS = 15.0;
@@ -41,17 +41,17 @@ const OPENAI_TTS_USD_PER_M_CHARS = 15.0;
 export const COST_PRESETS: CostPreset[] = [
   {
     id: 'demo',
-    name: '무료 체험 + 보스턴 네이티브 스튜디오 음성',
+    name: '무료 체험 + 보스턴 네이티브 회화 스튜디오 (30종)',
     monthlyKRW: '₩0 / 월',
-    voiceQuality: '미국 동부 네이티브 Ava Neural 스튜디오 음성 (무료)',
-    bestFor: 'API 키 없이 지금 바로 보스턴 원어민 발음으로 수업 체험하기',
+    voiceQuality: '미국 동부 네이티브 Emma Neural 자연 회화 속도 (무료)',
+    bestFor: 'API 키 없이 17개 주제 + 모든 데모 답변을 네이티브 회화 속도로 체험',
   },
   {
     id: 'gemini-native-tts',
-    name: 'Gemini 3.5 Flash-Lite + Gemini 3.8 보스턴 네이티브 AI 음성',
-    monthlyKRW: '₩0 ~ ₩2,800 / 월',
-    voiceQuality: 'Gemini 3.8 Native East Coast (Zephyr · 성우급 보스턴 원어민)',
-    bestFor: '강력 추천! API 키 하나로 아이패드·갤럭시에서도 네이티브 발음 & 자유 대화',
+    name: 'Gemini 3.5 Flash-Lite + Gemini 3.8 Flash 연기형 보스턴 보이스',
+    monthlyKRW: '₩0 ~ ₩3,500 / 월',
+    voiceQuality: 'Gemini 3.8 Flash TTS + 전용 보스턴 Voice Design (호흡·웃음 연기)',
+    bestFor: '강력 추천! 자유 대화·아이패드·갤럭시에서도 진짜 사람 같은 보스턴 네이티브 억양',
     recommended: true,
   },
   {

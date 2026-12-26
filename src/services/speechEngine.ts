@@ -7,24 +7,24 @@ let localTtsAvailableCache: boolean | null = null;
 
 // Bright, natural US East Coast female voice priority list across Edge, Chrome, macOS, and iOS/iPadOS
 const EAST_COAST_VOICE_PREFERENCES = [
+  'emma online',
   'ava online',
   'aria online',
-  'emma online',
   'jenny online',
-  'ava (enhanced)',
   'ava (premium)',
-  'samantha (enhanced)',
+  'ava (enhanced)',
+  'zoe (premium)',
   'zoe (enhanced)',
+  'samantha (enhanced)',
   'nicky',
+  'emma',
   'ava',
   'aria',
   'jenny',
-  'emma',
   'samantha',
   'google us english',
   'michelle',
   'allison',
-  'zira',
 ];
 
 const BLOCKED_NON_NATIVE_HINTS = [
@@ -54,7 +54,6 @@ function scoreVoice(voice: SpeechSynthesisVoice): number {
   const lang = voice.lang.toLowerCase();
   let score = 0;
 
-  // Strongly prefer en-US for Boston / East Coast American English
   if (lang === 'en-us' || lang.startsWith('en_us')) {
     score += 140;
   } else if (lang.startsWith('en-ca')) {
@@ -63,7 +62,6 @@ function scoreVoice(voice: SpeechSynthesisVoice): number {
     score += 5;
   }
 
-  // Strongly prefer modern Neural / Natural / Online / Enhanced voices over robotic desktop synths
   if (
     name.includes('natural') ||
     name.includes('neural') ||
@@ -71,7 +69,7 @@ function scoreVoice(voice: SpeechSynthesisVoice): number {
     name.includes('enhanced') ||
     name.includes('premium')
   ) {
-    score += 90;
+    score += 95;
   }
 
   const prefIndex = EAST_COAST_VOICE_PREFERENCES.findIndex((kw) =>
@@ -81,7 +79,6 @@ function scoreVoice(voice: SpeechSynthesisVoice): number {
     score += 100 - prefIndex * 4;
   }
 
-  // Demote clearly male or legacy robotic desktop voices
   const maleHints = [
     'david',
     'mark',
@@ -96,10 +93,10 @@ function scoreVoice(voice: SpeechSynthesisVoice): number {
     'alex',
   ];
   if (maleHints.some((m) => name.includes(m))) {
-    score -= 60;
+    score -= 65;
   }
   if (name.includes('desktop') && !name.includes('natural')) {
-    score -= 35;
+    score -= 45;
   }
 
   return score;
@@ -241,30 +238,43 @@ async function playAudioBlobOrUrl(
   });
 }
 
+// Authentic native conversational tempo (NEVER slowed down to robotic -4% reading pace!)
 function getLevelEdgeRate(levelId: CurriculumLevelId): string {
   switch (levelId) {
     case 'grade-3-4':
-      return '-4%';
+      return '+4%';
     case 'grade-5-6':
-      return '+2%';
+      return '+8%';
     case 'grade-7':
-      return '+7%';
+      return '+12%';
     default:
-      return '+0%';
+      return '+6%';
   }
 }
 
 function getGeminiEastCoastStyle(levelId: CurriculumLevelId): string {
   switch (levelId) {
     case 'grade-3-4':
-      return 'Warm, bright, bubbly, cheerful 28-year-old native American East Coast (Boston) female elementary teacher smiling while encouraging an 8-year-old girl. Crystal-clear native American pronunciation, natural friendly cadence, lively intonation.';
+      return 'Spontaneous, warm, lively 28-year-old native American East Coast (Boston) female teacher chatting naturally on a video call with an 8-year-old girl. Natural connected American speech, smiling cheerful tone, lively everyday rhythm—never slow or stiff textbook reading.';
     case 'grade-5-6':
-      return 'Cheerful, witty, articulate 28-year-old native American East Coast (Boston, New England) female teacher talking enthusiastically with a bright 8-year-old girl. Natural native American conversational flow, warm upbeat energy.';
+      return 'Spontaneous, witty, bright 28-year-old native American East Coast (Boston, New England) female teacher talking enthusiastically on a video call. Authentic fast-paced connected American speech, expressive intonation, zero stiff narration.';
     case 'grade-7':
-      return 'Articulate, lively, warm, intellectually engaging native American East Coast (Boston, New England) female educator speaking at a natural fluent native American pace with cheerful encouragement.';
+      return 'Articulate, spirited, warm native American East Coast (Boston, New England) female educator speaking at a brisk natural native American conversational pace with genuine curiosity and expressive prosody.';
     default:
-      return 'Bright, warm, cheerful native American East Coast (Boston) female teacher speaking naturally.';
+      return 'Spontaneous, warm, cheerful native Boston East Coast female teacher chatting naturally on a video call.';
   }
+}
+
+// Inject subtle human vocal cues (<laugh>, <breath>, <short pause>) exclusively for Gemini 3.8 Flash TTS acting
+function injectNaturalVocalTags(text: string): string {
+  let enriched = text.trim();
+  if (/^(Oh my gosh|Yay!|Whoa|Haha|Oh, no way|BOOM!)/i.test(enriched)) {
+    enriched = `<laugh> ${enriched}`;
+  } else {
+    enriched = `<breath> ${enriched}`;
+  }
+  enriched = enriched.replace(/—/g, ' <short pause> ');
+  return enriched;
 }
 
 function base64ToUint8Array(base64: string): Uint8Array {
@@ -276,98 +286,179 @@ function base64ToUint8Array(base64: string): Uint8Array {
   return bytes;
 }
 
-// Tier A: Gemini 3.8 Flash-Lite Native East Coast Neural TTS (Free Tier ₩0, Paid ~₩1,900/mo)
-async function speakWithGeminiTTS(options: SpeakAsClaireOptions): Promise<boolean> {
-  const { text, levelId, settings, onStart, onEnd, onGeminiTtsChars, onEngineUsed } = options;
-  const apiKey = settings.geminiApiKey.trim();
-  if (!apiKey) return false;
+// Gemini 3.8 Voice Design: Create & store a persistent custom Boston Ms. Claire voice persona (1-year TTL)
+export async function designBostonClaireVoice(
+  apiKey: string,
+): Promise<{ voiceId: string; playedPreview: boolean; error?: string }> {
+  const key = apiKey.trim();
+  if (!key) {
+    return { voiceId: '', playedPreview: false, error: '먼저 Gemini API 키를 입력해 주세요!' };
+  }
 
   try {
     const response = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/interactions',
+      'https://generativelanguage.googleapis.com/v1beta/voices',
       {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
+          'x-goog-api-key': key,
         },
         body: JSON.stringify({
-          model: 'gemini-3.8-flash-lite-tts',
-          input: [
-            {
-              type: 'user_input',
-              content: [
-                {
-                  type: 'text',
-                  text,
-                  annotations: [
-                    {
-                      type: 'speech_metadata',
-                      style: getGeminiEastCoastStyle(levelId),
-                    },
-                  ],
-                },
-              ],
+          store: true,
+          voice: {
+            model: 'gemini-3.8-flash-tts',
+            type: 'prompted',
+            display_name: 'Ms. Claire Boston Teacher',
+            gender: 'female',
+            language_code: 'en-US',
+            prompted: {
+              input:
+                'A warm, bubbly, genuinely enthusiastic 28-year-old native female elementary teacher from Boston, Massachusetts with an authentic American East Coast accent. She speaks casually and expressively in natural connected everyday American English with a bright smiling tone—never stiff, robotic, or textbook-like.',
             },
-          ],
-          response_format: {
-            type: 'audio',
-          },
-          generation_config: {
-            speech_config: [{ voice: 'Zephyr' }],
           },
         }),
       },
     );
 
-    if (!response.ok) return false;
-
-    const data = (await response.json()) as {
-      output_audio?: { data?: string; mime_type?: string };
-      steps?: Array<{
-        type?: string;
-        content?: Array<{ type?: string; data?: string; mime_type?: string }>;
-      }>;
-    };
-
-    let audioBase64 = data.output_audio?.data;
-    let mimeType = data.output_audio?.mime_type || 'audio/wav';
-
-    if (!audioBase64 && Array.isArray(data.steps)) {
-      for (let i = data.steps.length - 1; i >= 0; i -= 1) {
-        const step = data.steps[i];
-        if (!Array.isArray(step.content)) continue;
-        const audioBlock = step.content.find((c) => c.type === 'audio' && c.data);
-        if (audioBlock?.data) {
-          audioBase64 = audioBlock.data;
-          mimeType = audioBlock.mime_type || 'audio/wav';
-          break;
-        }
-      }
+    if (!response.ok) {
+      return {
+        voiceId: '',
+        playedPreview: false,
+        error: `보이스 생성 요청 실패 (HTTP ${response.status}). API 키 권한을 확인해 주세요.`,
+      };
     }
 
-    if (!audioBase64) return false;
+    const data = (await response.json()) as {
+      id?: string;
+      sample_audio?: { data?: string; mime_type?: string };
+    };
 
-    const bytes = base64ToUint8Array(audioBase64);
-    const blob = new Blob([bytes.buffer as ArrayBuffer], { type: mimeType });
-    const url = URL.createObjectURL(blob);
+    const voiceId = data.id || '';
+    let playedPreview = false;
 
-    onGeminiTtsChars?.(text.length);
-    onEngineUsed?.('🇺🇸 보스턴 네이티브 (Gemini 3.8)');
-    return await playAudioBlobOrUrl(url, true, onStart, onEnd);
+    if (data.sample_audio?.data) {
+      stopSpeaking();
+      const bytes = base64ToUint8Array(data.sample_audio.data);
+      const blob = new Blob([bytes.buffer as ArrayBuffer], {
+        type: data.sample_audio.mime_type || 'audio/wav',
+      });
+      const url = URL.createObjectURL(blob);
+      playedPreview = await playAudioBlobOrUrl(url, true);
+    }
+
+    return { voiceId, playedPreview };
   } catch {
-    return false;
+    return {
+      voiceId: '',
+      playedPreview: false,
+      error: '네트워크 오류로 보이스를 생성하지 못했어요. 잠시 후 다시 시도해 주세요.',
+    };
   }
 }
 
-// Tier B: OpenAI gpt-4o-mini-tts (Native Boston East Coast instructions, far superior to legacy tts-1)
+// Tier A: Flagship Gemini 3.8 Flash TTS (Expressive Acting + Inline Vocal Tags + Custom Boston Voice Design!)
+async function speakWithGeminiTTS(options: SpeakAsClaireOptions): Promise<boolean> {
+  const { text, levelId, settings, onStart, onEnd, onGeminiTtsChars, onEngineUsed } = options;
+  const apiKey = settings.geminiApiKey.trim();
+  if (!apiKey) return false;
+
+  const chosenVoice = settings.geminiCustomVoiceId?.trim() || 'Laomedeia';
+  const expressiveText = injectNaturalVocalTags(text);
+  const models = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'];
+
+  for (const model of models) {
+    try {
+      const response = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/interactions',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify({
+            model,
+            input: [
+              {
+                type: 'user_input',
+                content: [
+                  {
+                    type: 'text',
+                    text: expressiveText,
+                    annotations: [
+                      {
+                        type: 'speech_metadata',
+                        style: getGeminiEastCoastStyle(levelId),
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+            response_format: {
+              type: 'audio',
+            },
+            generation_config: {
+              speech_config: [{ voice: chosenVoice }],
+            },
+          }),
+        },
+      );
+
+      if (!response.ok) continue;
+
+      const data = (await response.json()) as {
+        output_audio?: { data?: string; mime_type?: string };
+        steps?: Array<{
+          type?: string;
+          content?: Array<{ type?: string; data?: string; mime_type?: string }>;
+        }>;
+      };
+
+      let audioBase64 = data.output_audio?.data;
+      let mimeType = data.output_audio?.mime_type || 'audio/wav';
+
+      if (!audioBase64 && Array.isArray(data.steps)) {
+        for (let i = data.steps.length - 1; i >= 0; i -= 1) {
+          const step = data.steps[i];
+          if (!Array.isArray(step.content)) continue;
+          const audioBlock = step.content.find((c) => c.type === 'audio' && c.data);
+          if (audioBlock?.data) {
+            audioBase64 = audioBlock.data;
+            mimeType = audioBlock.mime_type || 'audio/wav';
+            break;
+          }
+        }
+      }
+
+      if (!audioBase64) continue;
+
+      const bytes = base64ToUint8Array(audioBase64);
+      const blob = new Blob([bytes.buffer as ArrayBuffer], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+
+      onGeminiTtsChars?.(text.length);
+      const label = settings.geminiCustomVoiceId
+        ? '🇺🇸 보스턴 전용 연기형 AI (Gemini 3.8)'
+        : '🇺🇸 보스턴 네이티브 연기형 AI (Gemini 3.8)';
+      onEngineUsed?.(label);
+      return await playAudioBlobOrUrl(url, true, onStart, onEnd);
+    } catch {
+      continue;
+    }
+  }
+  return false;
+}
+
+// Tier B: OpenAI gpt-4o-mini-tts (Natural Boston East Coast conversational acting instructions)
 async function speakWithOpenAITTS(options: SpeakAsClaireOptions): Promise<boolean> {
   const { text, levelId, settings, onStart, onEnd, onOpenAITtsChars, onEngineUsed } = options;
   const apiKey = settings.openaiApiKey.trim();
   if (!apiKey) return false;
 
   const level = CURRICULUM_LEVELS[levelId];
-  const speed = Math.min(1.18, Math.max(0.92, level.speechRate));
+  const speed = Math.min(1.18, Math.max(1.0, level.speechRate));
 
   try {
     let response = await fetch('https://api.openai.com/v1/audio/speech', {
@@ -412,7 +503,7 @@ async function speakWithOpenAITTS(options: SpeakAsClaireOptions): Promise<boolea
   }
 }
 
-// Tier C: Localhost Built-in Studio Neural East Coast Engine (en-US-AvaNeural via Vite /api/tts, ₩0!)
+// Tier C: Localhost Built-in Conversational Neural Engine (en-US-EmmaMultilingualNeural, ₩0)
 async function speakWithLocalNeuralEngine(options: SpeakAsClaireOptions): Promise<boolean> {
   if (localTtsAvailableCache === false) return false;
 
@@ -423,7 +514,7 @@ async function speakWithLocalNeuralEngine(options: SpeakAsClaireOptions): Promis
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         text,
-        voice: 'en-US-AvaNeural',
+        voice: 'en-US-EmmaMultilingualNeural',
         rate: getLevelEdgeRate(levelId),
       }),
     });
@@ -444,7 +535,7 @@ async function speakWithLocalNeuralEngine(options: SpeakAsClaireOptions): Promis
     localTtsAvailableCache = true;
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);
-    onEngineUsed?.('🇺🇸 보스턴 네이티브 (Ava Neural · ₩0)');
+    onEngineUsed?.('🇺🇸 보스턴 네이티브 회화 (Emma Neural · ₩0)');
     return await playAudioBlobOrUrl(url, true, onStart, onEnd);
   } catch {
     localTtsAvailableCache = false;
@@ -452,7 +543,7 @@ async function speakWithLocalNeuralEngine(options: SpeakAsClaireOptions): Promis
   }
 }
 
-// Tier D: Pre-generated Studio Native East Coast MP3 clips (./audio/<clipId>.mp3) for iPad/Galaxy Demo Mode (₩0!)
+// Tier D: Pre-generated Conversational Studio MP3s (./audio/<clipId>.mp3) for ALL 30 GitHub Pages Demo clips (₩0!)
 async function speakWithPrerecordedClip(options: SpeakAsClaireOptions): Promise<boolean> {
   const { clipId, onStart, onEnd, onEngineUsed } = options;
   if (!clipId) return false;
@@ -464,7 +555,7 @@ async function speakWithPrerecordedClip(options: SpeakAsClaireOptions): Promise<
   try {
     const check = await fetch(url, { method: 'HEAD' });
     if (!check.ok) return false;
-    onEngineUsed?.('🇺🇸 보스턴 네이티브 (Ava Neural · ₩0)');
+    onEngineUsed?.('🇺🇸 보스턴 네이티브 회화 (Emma Studio · ₩0)');
     return await playAudioBlobOrUrl(url, false, onStart, onEnd);
   } catch {
     return false;
@@ -488,31 +579,31 @@ export async function speakAsClaire(options: SpeakAsClaireOptions): Promise<void
       (settings.ttsMode === 'auto' && settings.provider === 'openai')) &&
     Boolean(settings.openaiApiKey.trim());
 
-  // 1. Live Cloud Native East Coast Neural TTS (Gemini 3.8 Flash-Lite TTS)
+  // 1. Flagship Gemini 3.8 Flash TTS (Expressive Boston Acting + Inline Vocal Tags)
   if (wantsGeminiTts) {
     const ok = await speakWithGeminiTTS({ ...options, text: cleanText });
     if (ok) return;
   }
 
-  // 2. Live Cloud Native East Coast Neural TTS (OpenAI gpt-4o-mini-tts Coral)
+  // 2. OpenAI gpt-4o-mini-tts Coral (Expressive Boston Instructions)
   if (wantsOpenAITts) {
     const ok = await speakWithOpenAITTS({ ...options, text: cleanText });
     if (ok) return;
   }
 
-  // 3. Built-in Localhost Studio Neural Voice Engine (en-US-AvaNeural, ₩0)
+  // 3. Built-in Localhost Studio Conversational Engine (en-US-EmmaMultilingualNeural, ₩0)
   if (settings.ttsMode !== 'browser') {
     const ok = await speakWithLocalNeuralEngine({ ...options, text: cleanText });
     if (ok) return;
   }
 
-  // 4. Pre-generated Studio Native East Coast MP3 (iPad/Galaxy static Demo Mode, ₩0)
+  // 4. Pre-generated Conversational Studio MP3s (All 17 topics + 12 Demo replies + Voice preview, ₩0 on GitHub Pages!)
   if (settings.ttsMode !== 'browser' && options.clipId) {
     const ok = await speakWithPrerecordedClip({ ...options, text: cleanText });
     if (ok) return;
   }
 
-  // 5. Anti-Konglish Hardened Native Browser Voice Fallback
+  // 5. Anti-Konglish Hardened Browser Fallback (with transparent notice when using non-AI browser voice)
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     onError?.('이 브라우저에서는 음성 읽기 기능을 지원하지 않아요.');
     onEnd?.();
@@ -523,24 +614,36 @@ export async function speakAsClaire(options: SpeakAsClaireOptions): Promise<void
   const voices = await waitForVoices(700);
   const chosenVoice = pickBestEastCoastVoice(voices, settings.selectedVoiceURI);
 
-  // NEVER allow a Korean voice to read English in Konglish!
   if (!chosenVoice) {
-    onEngineUsed?.('⚠️ 기기 영어 원어민 음성 미설치');
+    onEngineUsed?.('⚠️ 기기 원어민 음성 없음 · Gemini 키 권장');
     onError?.(
-      '현재 브라우저에 미국 영어 원어민 음성이 설치되어 있지 않아 콩글리쉬 재생을 차단했어요. 부모님·비용 탭에서 무료 Gemini API 키를 넣으시면 보스턴 네이티브 AI 원어민 음성으로 바로 들려드려요!',
+      '현재 브라우저에 미국 영어 원어민 음성이 없어 콩글리쉬 재생을 차단했어요. 부모님·비용 탭에서 무료 Gemini API 키를 넣으면 100% 보스턴 네이티브 연기형 AI 음성(Gemini 3.8 Flash TTS)으로 바로 말해요!',
     );
     onEnd?.();
     return;
   }
 
-  onEngineUsed?.(`🇺🇸 기기 원어민 음성 (${chosenVoice.name.replace(/Microsoft |Google /g, '')})`);
+  const isNeuralBrowserVoice = /natural|neural|online|enhanced|premium/i.test(
+    chosenVoice.name,
+  );
+  if (!isNeuralBrowserVoice && !settings.geminiApiKey.trim() && !settings.openaiApiKey.trim()) {
+    onError?.(
+      '지금 문장은 무료 체험에 없는 새 문장이라 기기 기본 음성이 재생됐어요. 부모님·비용 탭에서 무료 Gemini API 키를 입력하면 모든 자유 문장도 100% 보스턴 네이티브 성우급(Gemini 3.8 Flash TTS)으로 말해요!',
+    );
+  }
+
+  onEngineUsed?.(
+    isNeuralBrowserVoice
+      ? `🇺🇸 기기 뉴럴 원어민 (${chosenVoice.name.replace(/Microsoft |Google /g, '')})`
+      : '⚠️ 기기 기본 음성 · Gemini 키 입력 시 네이티브급',
+  );
 
   await new Promise<void>((resolve) => {
     const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.voice = chosenVoice;
     utterance.lang = chosenVoice.lang || 'en-US';
-    // Natural pitch (1.0) avoids robotic warbling; smooth native American cadence by level
-    utterance.rate = Math.min(1.12, Math.max(0.94, level.speechRate));
+    // Brisk natural American tempo (never slow syllable-by-syllable reading)
+    utterance.rate = Math.min(1.16, Math.max(1.02, level.speechRate + 0.06));
     utterance.pitch = 1.0;
 
     utterance.onstart = () => {

@@ -1,5 +1,4 @@
 import asyncio
-import os
 import re
 from pathlib import Path
 import edge_tts
@@ -7,19 +6,76 @@ import edge_tts
 ROOT = Path(__file__).resolve().parent.parent
 TOPICS_TS = ROOT / "src" / "data" / "topics.ts"
 OUT_DIR = ROOT / "public" / "audio"
-VOICE = "en-US-AvaNeural"
 
+# en-US-EmmaMultilingualNeural: Microsoft's newest, most natural conversational American female neural voice!
+VOICE = "en-US-EmmaMultilingualNeural"
+
+# Authentic native American conversational cadence (NEVER slowed down to -4% textbook reading!)
 LEVEL_RATES = {
-    "all": "+0%",
-    "grade-3-4": "-4%",
-    "grade-5-6": "+2%",
-    "grade-7": "+7%",
+    "all": "+5%",
+    "grade-3-4": "+4%",
+    "grade-5-6": "+8%",
+    "grade-7": "+12%",
+}
+
+DEMO_REPLY_SCRIPTS = {
+    "voice-preview": (
+        "+6%",
+        "Hey Olivia! It's Ms. Claire from Boston! Oh my gosh, I am SO proud of how curious and bright you are today—ready to discover something super cool together?",
+    ),
+    "demo-empathy": (
+        "+4%",
+        "Aww, Olivia, I'm so glad you told me how you're really feeling—I'm sending you the biggest Boston hug right through the screen! Honestly, even grown-ups and scientists have tired days, and sharing it takes real courage. If we could invent a cozy Instant Happy Booster just for you right now, what's the very first thing that'd pop out?",
+    ),
+    "demo-happy-1": (
+        "+7%",
+        "Oh my gosh, Olivia, I can practically hear your happy giggles all the way over here in Boston! That sounds like SUCH an awesome moment—I just love seeing your face light up when you tell a story! What was the one little thing that made it extra fun today?",
+    ),
+    "demo-happy-2": (
+        "+7%",
+        "Yay! Look at you glowing, Olivia—you totally just made MY day brighter too! You know what I love about you? You spot happy moments like a real explorer! If we kept a tiny Joy Data Notebook together, how'd we measure what makes a day a ten-out-of-ten day?",
+    ),
+    "demo-pet": (
+        "+6%",
+        "Oh, no way—Olivia, my heart just melted! That's seriously the cutest choice ever, and you'd be the kindest pet caretaker! Let's think from first principles for a sec: what are the three most basic things a happy pet needs every single day, and what fun toy would you design for it?",
+    ),
+    "demo-baking": (
+        "+6%",
+        "Mmm, okay, now my stomach's rumbling here in Boston, Olivia! That sounds SO yummy—can I be your official taste-tester? You know what's neat? Baking's actually delicious science and fraction math in disguise! What do you think'd happen if we added extra baking powder to one mini batch?",
+    ),
+    "demo-maker": (
+        "+8%",
+        "Whoa, hold everything—Olivia, that sounds like a million-dollar Boston Tech Lab invention! I LOVE how you jumped right into problem-solving like a real maker! Alright, wearing your Chief Inventor hat, what's one smart IF-THEN rule you'd add so your invention stays super safe?",
+    ),
+    "demo-math": (
+        "+7%",
+        "BOOM! High-five across the ocean, Olivia! Your math brain's on fire today—you didn't just guess, you spotted the exact pattern! Okay, let's level it up: where else in real life—like cooking, music, or games—could we use this exact same rule?",
+    ),
+    "demo-science": (
+        "+7%",
+        "Ooh, I literally just got goosebumps, Olivia—you're thinking like a real scientist! That connection's spot-on! Let's zoom in like a Boston lab team: what do you predict'd happen if just one piece of that system suddenly changed?",
+    ),
+    "demo-art": (
+        "+6%",
+        "Ooh, my creative heart's totally dancing right now, Olivia! I can already picture how colorful and magical your idea looks! You know what's cool? Even artists and musicians use hidden patterns and rhythm. Tell me about the main character or coolest color you picked—why'd you go with that one?",
+    ),
+    "demo-question": (
+        "+7%",
+        "Ooh, WHAT a great question, Olivia! You know what? Asking curious questions is literally the number one superpower of the world's coolest scientists and inventors! Before I tell you my guess, what's YOUR best hypothesis—why do you think it works that way?",
+    ),
+    "demo-general-1": (
+        "+6%",
+        "Oh, I love how you said that, Olivia! You always bring such fresh, creative energy to our Boston classroom! Let's put on our curious scientist hats for a second—why do you think that happens, and what'd change if we tweaked just one thing?",
+    ),
+    "demo-general-2": (
+        "+7%",
+        "Wait a second—that's actually such a clever point, Olivia! I'm grinning ear to ear right now! If we teamed up to design a fun mini experiment or cool invention around your idea, where'd you wanna start first?",
+    ),
 }
 
 
 def parse_topics():
     src = TOPICS_TS.read_text(encoding="utf-8")
-    # Match each topic object id, levelId, and starterGreeting
     blocks = re.split(r"\n  \{\n", src)
     items = []
     for block in blocks[1:]:
@@ -39,27 +95,30 @@ def parse_topics():
     return items
 
 
+async def generate_one(name: str, text: str, rate: str):
+    out_path = OUT_DIR / f"{name}.mp3"
+    await edge_tts.Communicate(text, VOICE, rate=rate).save(str(out_path))
+    print(f"Generated {out_path.name} ({out_path.stat().st_size // 1024} KB, rate={rate})")
+
+
 async def generate_all():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     items = parse_topics()
-    print(f"Found {len(items)} topic greetings to synthesize with {VOICE}")
-
-    # Voice preview clip
-    preview_text = (
-        "Hi Olivia! I'm Ms. Claire from Boston! "
-        "I am SO proud of how curious and bright you are today. "
-        "Ready to discover something amazing together?"
-    )
-    await edge_tts.Communicate(preview_text, VOICE, rate="+0%").save(
-        str(OUT_DIR / "voice-preview.mp3")
-    )
-    print("Generated voice-preview.mp3")
-
+    tasks = []
+    for clip_id, (rate, text) in DEMO_REPLY_SCRIPTS.items():
+        tasks.append((clip_id, text, rate))
     for topic_id, level_id, text in items:
-        rate = LEVEL_RATES.get(level_id, "+0%")
-        out_path = OUT_DIR / f"{topic_id}.mp3"
-        await edge_tts.Communicate(text, VOICE, rate=rate).save(str(out_path))
-        print(f"Generated {out_path.name} ({out_path.stat().st_size // 1024} KB)")
+        tasks.append((topic_id, text, LEVEL_RATES.get(level_id, "+5%")))
+
+    print(f"Synthesizing {len(tasks)} conversational native East Coast clips with {VOICE}...")
+    sem = asyncio.Semaphore(5)
+
+    async def bounded(name, text, rate):
+        async with sem:
+            await generate_one(name, text, rate)
+
+    await asyncio.gather(*(bounded(n, t, r) for n, t, r in tasks))
+    print("ALL 30 CONVERSATIONAL CLIPS DONE!")
 
 
 if __name__ == "__main__":

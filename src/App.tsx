@@ -23,6 +23,7 @@ import { STICKERS } from './data/stickers';
 import { generateClaireReply } from './services/aiTutor';
 import {
   createSpeechRecognizer,
+  designBostonClaireVoice,
   getAvailableEnglishVoices,
   isSpeechRecognitionSupported,
   speakAsClaire,
@@ -71,6 +72,7 @@ function createInitialTopicMessage(topic: TopicCard): ChatMessage {
     pillarUsed: topic.pillarFocus,
     newWords: topic.keyVocab.slice(0, 3),
     quickReplies: topic.oliviaQuickReplies,
+    clipId: topic.id,
   };
 }
 
@@ -94,7 +96,7 @@ export default function App() {
   const [interimTranscript, setInterimTranscript] = useState('');
   const [micError, setMicError] = useState<string | null>(null);
   const [activeVoiceLabel, setActiveVoiceLabel] = useState<string>(
-    '🇺🇸 보스턴 네이티브 AI 음성 (Ava Neural)',
+    '🇺🇸 보스턴 네이티브 회화 (Emma Studio · ₩0)',
   );
   const [lastPraise, setLastPraise] = useState<string>(
     "Hi Olivia! I'm so excited to explore and grow together today!",
@@ -197,12 +199,9 @@ export default function App() {
 
   const handleReplayLast = useCallback(() => {
     if (lastTeacherMessage) {
-      const clipId = lastTeacherMessage.id.startsWith('welcome-')
-        ? activeTopic.id
-        : undefined;
-      speakText(lastTeacherMessage.text, clipId);
+      speakText(lastTeacherMessage.text, lastTeacherMessage.clipId);
     }
-  }, [activeTopic.id, lastTeacherMessage, speakText]);
+  }, [lastTeacherMessage, speakText]);
 
   const handleCycleDayTheme = useCallback(() => {
     setDayThemeId((prev) => {
@@ -310,6 +309,7 @@ export default function App() {
           growthPraise: reply.growthPraise,
           starsEarned: reply.starsEarned,
           quickReplies: reply.quickReplies,
+          clipId: reply.clipId,
         };
 
         setMessages((prev) => [...prev, teacherMsg]);
@@ -357,7 +357,7 @@ export default function App() {
 
         // Speak Ms. Claire's response aloud automatically if enabled
         if (settings.autoSpeak) {
-          speakText(reply.text);
+          speakText(reply.text, reply.clipId);
         }
       } finally {
         setIsThinking(false);
@@ -427,10 +427,22 @@ export default function App() {
 
   const handleTestVoice = useCallback(() => {
     speakText(
-      `Hi ${settings.studentNameEn}! I'm Ms. Claire from Boston! I am SO proud of how curious and bright you are today. Ready to discover something amazing together?`,
+      `Hey ${settings.studentNameEn}! It's Ms. Claire from Boston! Oh my gosh, I am SO proud of how curious and bright you are today—ready to discover something super cool together?`,
       'voice-preview',
     );
   }, [settings.studentNameEn, speakText]);
+
+  const handleDesignBostonVoice = useCallback(async () => {
+    const res = await designBostonClaireVoice(settings.geminiApiKey);
+    if (res.voiceId) {
+      handleUpdateSettings({
+        ...settings,
+        geminiCustomVoiceId: res.voiceId,
+        ttsMode: 'auto',
+      });
+    }
+    return res;
+  }, [handleUpdateSettings, settings]);
 
   const handleResetProgress = useCallback(() => {
     const fresh = resetProgress();
@@ -702,9 +714,10 @@ export default function App() {
                   studentNameEn={settings.studentNameEn}
                   isThinking={isThinking}
                   onSpeakMessage={(text) => {
-                    const matchedTopic =
-                      text === activeTopic.starterGreeting ? activeTopic.id : undefined;
-                    speakText(text, matchedTopic);
+                    const matchedMsg = messages.find(
+                      (m) => m.role === 'teacher' && m.text === text,
+                    );
+                    speakText(text, matchedMsg?.clipId);
                   }}
                   onQuickReply={(text) => {
                     void handleSendMessage(text);
@@ -765,6 +778,7 @@ export default function App() {
             onChangeLevel={handleChangeLevel}
             availableVoices={availableVoices}
             onTestVoice={handleTestVoice}
+            onDesignBostonVoice={handleDesignBostonVoice}
             onResetProgress={handleResetProgress}
             costSummary={costSummary}
             costPresets={COST_PRESETS}

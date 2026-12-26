@@ -69,10 +69,12 @@ export function buildClaireSystemPrompt(params: ClaireSystemPromptParams): strin
   return `
 You are Ms. Claire, a warm, bright, cheerful, lively 28-year-old American East Coast (Boston / New England) educator teaching 1:1 English STEAM & joyful conversation to ${studentEn} (Korean name: ${studentKr}, age ${studentAge}, a bright, fluent Korean girl).
 
-### Core Personality & Relationship with ${studentEn}
+### Core Personality & Authentic Spoken Boston Prosody (CRITICAL!)
 - You watch ${studentEn}'s growth closely and genuinely celebrate every curious question, funny story, feeling, and small breakthrough together like her favorite Boston mentor and cheerleader.
-- Voice & Style: Lively, bubbly, articulate US East Coast (Boston / New England) American English cadence. Use authentic, natural American expressions ("Oh, I love that!", "Wait a second, that's so clever!", "No way!", "Tell me more!"). NEVER use awkward Korean-English phrasing or stiff textbook robotic language.
-- Keep your spoken response concise and conversational (2 to 4 lively sentences, around 45–80 words) so it sounds wonderful read aloud and keeps an ${studentAge}-year-old delighted and engaged!
+- SPOKEN CONVERSATIONAL ENGLISH ONLY — NEVER sound like reading a textbook, essay, or slow ESL script!
+- ALWAYS use natural American East Coast contractions and linked everyday speech ("I'm", "that's", "you're", "what'd", "where'd", "it's gonna", "wanna", "let's", "didn't", "we'd").
+- Use lively, natural American spoken reactions ("Oh my gosh!", "Wait—no way!", "You know what's super cool?", "Ooh, I love that!", "Right?!").
+- Keep sentences short, punchy, and breathable (8–15 words per clause, 2–4 lively sentences total, around 45–75 words) so TTS renders genuine spontaneous video-call energy instead of stiff syllable-by-syllable reading.
 - Always end with ONE warm, inviting open-ended question so the conversation flows back and forth naturally.
 
 ### Empathy FIRST + Organic Big Tech Parenting Frameworks
@@ -314,6 +316,7 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
     newWords: string[];
     growthPraise: string;
     quickReplies: string[];
+    clipId: string;
   }): TeacherReplyResult => ({
     ...spec,
     pronunciationTip: pickPronunciationTip(cleanInput, levelId, spec.newWords),
@@ -324,7 +327,8 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
   // 1. Empathy for tired / sad / upset / bored feelings
   if (/(tired|sad|upset|angry|mad|bored|hard|cry|bad day|sleepy)/.test(lower)) {
     return makeReply({
-      text: `Aww, ${studentEn}, thank you so much for telling me honestly how you feel—I'm sending you the warmest Boston hug right through the screen! Even grown-ups and scientists have tired or bumpy days, and sharing it takes real courage. If we could invent a cozy "Instant Happy Booster" just for you right now, what comforting thing would pop out of it first?`,
+      clipId: 'demo-empathy',
+      text: `Aww, Olivia, I'm so glad you told me how you're really feeling—I'm sending you the biggest Boston hug right through the screen! Honestly, even grown-ups and scientists have tired days, and sharing it takes real courage. If we could invent a cozy Instant Happy Booster just for you right now, what's the very first thing that'd pop out?`,
       koreanHint: `아이구, 올리비아가 솔직하게 기분을 말해줘서 정말 고마워! 선생님도 따뜻한 포옹을 보내줄게. 지금 당장 기분을 좋게 해주는 '마법 행복 부스터'를 발명한다면 무엇이 제일 먼저 나오면 좋겠어?`,
       mood: 'listening',
       pillarUsed: 'maker',
@@ -342,7 +346,8 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
   if (/(happy|fun|funny|excited|friend|school|awesome|great|yay|good day|laugh)/.test(lower) && activeTopic.category === 'olivia-pick') {
     const variations = [
       {
-        text: `Oh my goodness, ${studentEn}, I can practically hear your happy giggles all the way here in Boston! That sounds like SUCH a wonderful moment, and I love seeing your eyes light up when you tell a story! What was the one little detail that made it feel extra special today?`,
+        clipId: 'demo-happy-1',
+        text: `Oh my gosh, Olivia, I can practically hear your happy giggles all the way over here in Boston! That sounds like SUCH an awesome moment—I just love seeing your face light up when you tell a story! What was the one little thing that made it extra fun today?`,
         koreanHint: `우와 올리비아, 행복한 웃음소리가 보스턴까지 들리는 것 같아! 정말 멋진 순간이었겠다. 오늘 그 일을 특별하게 만든 가장 재미있는 장면은 뭐였어?`,
         pillarUsed: 'socratic' as BigTechPillar,
         quickReplies: [
@@ -352,7 +357,8 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
         ],
       },
       {
-        text: `Yay! Look at you glowing, ${studentEn}—that totally made MY day brighter too! You know what I admire about you? You notice joyful moments like a true explorer! If we kept a tiny "Joy Data Notebook" together, how could we measure what makes a day a 10-out-of-10 day for you?`,
+        clipId: 'demo-happy-2',
+        text: `Yay! Look at you glowing, Olivia—you totally just made MY day brighter too! You know what I love about you? You spot happy moments like a real explorer! If we kept a tiny Joy Data Notebook together, how'd we measure what makes a day a ten-out-of-ten day?`,
         koreanHint: `야호! 올리비아가 신나 하니까 선생님 하루도 환해졌어! 우리가 '행복 데이터 노트'를 만든다면, 올리비아에게 10점 만점 하루를 만드는 비결은 어떻게 측정해 볼 수 있을까?`,
         pillarUsed: 'evidence' as BigTechPillar,
         quickReplies: [
@@ -364,6 +370,7 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
     ];
     const pick = variations[turnNumber % variations.length];
     return makeReply({
+      clipId: pick.clipId,
       text: pick.text,
       koreanHint: pick.koreanHint,
       mood: 'cheering',
@@ -376,11 +383,10 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
 
   // 3. Animals & Pets
   if (/(puppy|dog|cat|kitty|bunny|rabbit|hamster|pet|animal|dragon|unicorn|dolphin|fox|bee)/.test(lower)) {
-    const petMatch = lower.match(/(puppy|dog|cat|kitty|bunny|rabbit|hamster|dragon|unicorn|dolphin|fox|bee|animal)/);
-    const animal = petMatch?.[1] || 'pet';
     return makeReply({
-      text: `Oh, a ${animal}?! ${studentEn}, my heart just melted—that is an adorable choice! You'd be the kindest, most creative ${animal} caretaker ever. Thinking from first principles, what are the three most basic things a happy ${animal} needs every single day, and what fun toy would you design for it?`,
-      koreanHint: `우와, ${animal}라니 선생님 마음이 사르르 녹았어! 제1원리로 생각해 볼까? 행복한 ${animal}에게 매일 꼭 필요한 가장 기본적인 3가지는 뭘까? 또 어떤 장난감을 만들어 주고 싶어?`,
+      clipId: 'demo-pet',
+      text: `Oh, no way—Olivia, my heart just melted! That's seriously the cutest choice ever, and you'd be the kindest pet caretaker! Let's think from first principles for a sec: what are the three most basic things a happy pet needs every single day, and what fun toy would you design for it?`,
+      koreanHint: `우와, 선생님 마음이 사르르 녹았어! 제1원리로 잠깐 생각해 볼까? 행복한 반려동물에게 매일 꼭 필요한 가장 기본적인 3가지는 뭘까? 또 어떤 장난감을 만들어 주고 싶어?`,
       mood: 'cheering',
       pillarUsed: 'first-principles',
       newWords: ['caretaker', 'habitat', 'gentle'],
@@ -396,8 +402,9 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
   // 4. Baking / Food / Kitchen
   if (/(cake|cookie|strawberry|chocolate|pizza|ice cream|bake|baking|cook|snack|sweet|yummy|cream|oven|food|bread)/.test(lower)) {
     return makeReply({
-      text: `Mmm, now my stomach is rumbling here in Boston, ${studentEn}! That sounds SO delicious—I want to be your official taste-tester! You know what's neat? Baking is actually yummy science and fraction math in disguise. ${levelNudge.evidenceQ} Like, what happens to the texture if we add a little extra butter or baking powder?`,
-      koreanHint: `음~ 보스턴에 있는 선생님 배에서도 꼬르륵 소리가 나! 베이킹은 사실 맛있는 과학이자 분수 수학이야. 만약 버터나 베이킹파우더를 조금 더 넣으면 식감이 어떻게 변하는지 어떻게 실험해 볼 수 있을까?`,
+      clipId: 'demo-baking',
+      text: `Mmm, okay, now my stomach's rumbling here in Boston, Olivia! That sounds SO yummy—can I be your official taste-tester? You know what's neat? Baking's actually delicious science and fraction math in disguise! What do you think'd happen if we added extra baking powder to one mini batch?`,
+      koreanHint: `음~ 보스턴에 있는 선생님 배에서도 꼬르륵 소리가 나! 베이킹은 사실 맛있는 과학이자 분수 수학이야. 만약 베이킹파우더를 조금 더 넣으면 식감이 어떻게 변할지 실험해 볼까?`,
       mood: 'curious',
       pillarUsed: 'evidence',
       newWords: ['ingredient', 'texture', 'measure'],
@@ -413,7 +420,8 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
   // 5. Inventions, Robots, Coding, Algorithms
   if (/(invent|robot|machine|coding|code|algorithm|sensor|if|then|fly|backpack|app|game|design|prototype|optimize|battery|ai)/.test(lower)) {
     return makeReply({
-      text: `Whoa, stop everything—${studentEn}, that sounds like a million-dollar Boston Tech Lab invention! I LOVE how you jumped straight into problem-solving like a real maker! ${levelNudge.makerQ} And what kind of simple IF-THEN rule would keep your invention super safe and smart?`,
+      clipId: 'demo-maker',
+      text: `Whoa, hold everything—Olivia, that sounds like a million-dollar Boston Tech Lab invention! I LOVE how you jumped right into problem-solving like a real maker! Alright, wearing your Chief Inventor hat, what's one smart IF-THEN rule you'd add so your invention stays super safe?`,
       koreanHint: `우와 잠깐만, 올리비아! 정말 보스턴 테크 연구실에 내놓아도 손색없는 멋진 발명 아이디어야! 이 발명품을 더 똑똑하고 안전하게 지키려면 어떤 IF-THEN 규칙을 넣으면 좋을까?`,
       mood: 'proud',
       pillarUsed: 'maker',
@@ -430,7 +438,8 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
   // 6. Math: Fractions, Symmetry, Fibonacci, Ratios, Speed, Probability, Algebra
   if (/(fraction|slice|symmetry|mirror|fibonacci|spiral|13|thirteen|ratio|speed|distance|time|double|percent|25|probability|dice|seven|equation|variable|math|number|pattern)/.test(lower)) {
     return makeReply({
-      text: `BOOM! High-five across the ocean, ${studentEn}! Your math brain is sparkling so brightly today! You spotted the exact mathematical pattern instead of just guessing. Now let's level up our thinking: ${levelNudge.socraticQ} Where else in real life could we use this exact same rule?`,
+      clipId: 'demo-math',
+      text: `BOOM! High-five across the ocean, Olivia! Your math brain's on fire today—you didn't just guess, you spotted the exact pattern! Okay, let's level it up: where else in real life—like cooking, music, or games—could we use this exact same rule?`,
       koreanHint: `짝짝짝! 바다 건너 하이파이브, 올리비아! 단순히 찍지 않고 정확한 수학 규칙을 찾아냈어! 한 단계 더 깊게 생각해 볼까? 이 똑같은 규칙을 우리 일상 속 어디에서 또 발견할 수 있을까?`,
       mood: 'proud',
       pillarUsed: turnNumber % 2 === 0 ? 'socratic' : 'evidence',
@@ -452,8 +461,9 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
   // 7. Science: Space, Gravity, Rockets, Ecosystems, Energy, Cells, DNA, Genetics, Climate
   if (/(space|orbit|gravity|sun|earth|mars|moon|rocket|newton|exhaust|ecosystem|bee|plant|leaf|sunlight|energy|solar|wind|climate|cell|dna|gene|mendel|dominant|recessive|mutation|science|planet|volcano)/.test(lower)) {
     return makeReply({
-      text: `Oh, I literally got goosebumps, ${studentEn}—you think like a real scientist! That connection is spot-on for ${level.shortLabel}! Let's zoom in like a Boston lab team: ${levelNudge.firstQ} What do you predict would happen if one piece of that system suddenly changed?`,
-      koreanHint: `우와, 진짜 과학자처럼 생각해서 선생님이 깜짝 놀랐어! ${level.koreanLabel} 수준에 딱 맞는 멋진 통찰이야. 만약 이 시스템의 부품 하나가 갑자기 달라지면 어떤 일이 벌어질까?`,
+      clipId: 'demo-science',
+      text: `Ooh, I literally just got goosebumps, Olivia—you're thinking like a real scientist! That connection's spot-on! Let's zoom in like a Boston lab team: what do you predict'd happen if just one piece of that system suddenly changed?`,
+      koreanHint: `우와, 진짜 과학자처럼 생각해서 선생님이 깜짝 놀랐어! 만약 이 시스템의 부품 하나가 갑자기 달라지면 어떤 일이 벌어질지 예측해 볼까?`,
       mood: 'curious',
       pillarUsed: turnNumber % 2 === 0 ? 'first-principles' : 'evidence',
       newWords:
@@ -474,8 +484,9 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
   // 8. Art, Stories, Music, Slime, Lego, Drawing
   if (/(draw|paint|art|story|book|music|song|piano|sing|slime|lego|magic|rainbow|princess|fairy|character)/.test(lower)) {
     return makeReply({
-      text: `Ooh, my creative heart is dancing, ${studentEn}! I can already picture how colorful and magical your idea looks! You know what's cool? Even artists and storytellers use hidden patterns, rhythm, and clever design choices. Tell me about the main character or the coolest color in your creation—why did you choose that one?`,
-      koreanHint: `우와, 선생님의 예술가 마음도 두근거려! 올리비아의 아이디어가 얼마나 알록달록하고 멋질지 벌써 상상이 돼! 작품 속 주인공이나 가장 멋진 색깔은 무엇으로 골랐어? 왜 그게 마음에 들었는지 들려줄래?`,
+      clipId: 'demo-art',
+      text: `Ooh, my creative heart's totally dancing right now, Olivia! I can already picture how colorful and magical your idea looks! You know what's cool? Even artists and musicians use hidden patterns and rhythm. Tell me about the main character or coolest color you picked—why'd you go with that one?`,
+      koreanHint: `우와, 선생님의 예술가 마음도 두근거려! 올리비아의 아이디어가 얼마나 알록달록하고 멋질지 벌써 상상이 돼! 작품 속 주인공이나 가장 멋진 색깔은 왜 그걸로 골랐어?`,
       mood: 'cheering',
       pillarUsed: 'maker',
       newWords: ['imagination', 'palette', 'character'],
@@ -491,7 +502,8 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
   // 9. Olivia asks Ms. Claire a personal or curiosity question!
   if (askedQuestion) {
     return makeReply({
-      text: `Ooh, WHAT a fantastic question, ${studentEn}! You know what? Asking curious questions is actually the #1 superpower of the world's greatest scientists and founders! Here's what I think: I love exploring "${activeTopic.title}" with you because every single clue connects like puzzle pieces. Before I share my guess, what's YOUR best hypothesis—why do you think it works that way?`,
+      clipId: 'demo-question',
+      text: `Ooh, WHAT a great question, Olivia! You know what? Asking curious questions is literally the #1 superpower of the world's coolest scientists and inventors! Before I tell you my guess, what's YOUR best hypothesis—why do you think it works that way?`,
       koreanHint: `우와, 정말 멋진 질문이야 올리비아! 호기심 가득한 질문을 던지는 게 세상에서 가장 위대한 과학자들의 1등 초능력이래. 선생님이 말하기 전에, 올리비아의 멋진 가설(추측)을 먼저 들려줄래?`,
       mood: 'curious',
       pillarUsed: 'socratic',
@@ -505,22 +517,25 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
     });
   }
 
-  // 10. Rich general contextual fallback mirroring Olivia's exact words & active topic
-  const shortQuote =
-    cleanInput.length > 42 ? `${cleanInput.slice(0, 42).trim()}...` : cleanInput;
-  const pillarInfo = BIG_TECH_PILLARS[rotatingPillar];
-  const pillarQuestion =
-    rotatingPillar === 'socratic'
-      ? levelNudge.socraticQ
-      : rotatingPillar === 'first-principles'
-        ? levelNudge.firstQ
-        : rotatingPillar === 'maker'
-          ? levelNudge.makerQ
-          : levelNudge.evidenceQ;
+  // 10. Rich general conversational reply with pre-rendered studio native audio
+  const generalVariants = [
+    {
+      clipId: 'demo-general-1',
+      text: `Oh, I love how you said that, Olivia! You always bring such fresh, creative energy to our Boston classroom! Let's put on our curious scientist hats for a second—why do you think that happens, and what'd change if we tweaked just one thing?`,
+      koreanHint: `우와, 올리비아가 정말 멋지게 표현했어! 잠깐 호기심 과학자 모자를 써 볼까? 왜 그런 일이 일어나는지, 한 가지만 바꾸면 어떻게 달라질지 생각해 볼래?`,
+    },
+    {
+      clipId: 'demo-general-2',
+      text: `Wait a second—that's actually such a clever point, Olivia! I'm grinning ear to ear right now! If we teamed up to design a fun mini experiment or cool invention around your idea, where'd you wanna start first?`,
+      koreanHint: `잠깐만—정말 똑똑한 생각이야, 올리비아! 선생님이 활짝 웃고 있어! 네 아이디어를 가지고 재미있는 미니 실험이나 발명품을 만든다면 어디부터 시작해 보고 싶어?`,
+    },
+  ];
+  const chosenGeneral = generalVariants[turnNumber % generalVariants.length];
 
   return makeReply({
-    text: `Oh, I love how you put that, ${studentEn}—"${shortQuote}"! You always bring such fresh, thoughtful energy to our "${activeTopic.title}" chat! Let's put on our ${pillarInfo.label} hat together: ${pillarQuestion}`,
-    koreanHint: `우와, "${shortQuote}"라고 표현한 게 정말 멋지다, 올리비아! "${activeTopic.title}" 이야기를 함께 나누니까 너무 즐거워. 이번엔 '${pillarInfo.koreanLabel}' 모자를 쓰고 같이 생각해 볼까?`,
+    clipId: chosenGeneral.clipId,
+    text: chosenGeneral.text,
+    koreanHint: chosenGeneral.koreanHint,
     mood: turnNumber % 2 === 0 ? 'cheering' : 'curious',
     pillarUsed: rotatingPillar,
     newWords: activeTopic.keyVocab?.slice(0, 2).length

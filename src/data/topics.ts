@@ -3,6 +3,7 @@ import type { TopicCard } from '../types';
 export const TOPIC_CARDS: TopicCard[] = [
   // ==========================================
   // Olivia's Free-Choice Picks (5 topics, levelId: 'all')
+  // Written in natural, lively spoken Boston/East Coast conversational cadence
   // ==========================================
   {
     id: 'olivia-my-day',
@@ -12,9 +13,9 @@ export const TOPIC_CARDS: TopicCard[] = [
     category: 'olivia-pick',
     levelId: 'all',
     starterGreeting:
-      "Hi Olivia! Oh my goodness, I am SO happy to see your bright smile today! Here in Boston it's a cozy sunny day, and I couldn't wait to hear about your day in Korea. What was the best—or funniest—moment of your day so far?",
+      "Hey Olivia! Oh my gosh, I'm SO glad to see you! It's actually super sunny here in Boston right now, and I've been waiting all day to hear how your day's going. So tell me—what's been the best or funniest part of your day so far?",
     koreanHint:
-      '안녕 올리비아! 오늘도 반짝이는 미소를 보게 되어 너무 반가워! 오늘 하루 중에서 가장 좋았거나 재미있었던 순간이 뭐였어?',
+      '안녕 올리비아! 오늘도 만나서 정말 반가워! 보스턴은 지금 햇살이 반짝반짝해. 오늘 하루 중에서 제일 좋았거나 웃겼던 순간이 뭐였어?',
     oliviaQuickReplies: [
       'Today I had so much fun with my friend!',
       'I felt a little tired, but now I feel happy!',
@@ -32,9 +33,9 @@ export const TOPIC_CARDS: TopicCard[] = [
     category: 'olivia-pick',
     levelId: 'all',
     starterGreeting:
-      "Hey there, Olivia! Guess what? On my walk to our Boston classroom this morning, I saw the fluffiest golden puppy chasing a bright yellow leaf! It immediately made me wonder—if you could adopt ANY animal in the whole world as your dream pet, which one would you pick and why?",
+      "Hey Olivia! Okay, you're gonna love this—on my walk to class this morning, I saw the fluffiest golden puppy chasing a giant yellow leaf down the street! It totally made me wonder: if you could adopt any animal in the whole world as your dream pet, who'd you pick?",
     koreanHint:
-      '안녕 올리비아! 오늘 아침 교실에 오다가 낙엽을 쫓아가는 복슬복슬한 강아지를 봤어! 만약 세상의 어떤 동물이든 반려동물로 키울 수 있다면 누굴 고르고 싶어?',
+      '안녕 올리비아! 오늘 아침 교실 오는 길에 복슬복슬한 강아지가 낙엽을 쫓아가는 걸 봤어! 세상 어떤 동물이든 반려동물로 키울 수 있다면 누굴 고르고 싶어?',
     oliviaQuickReplies: [
       'I want a fluffy puppy that loves playing with me!',
       'A tiny bunny or a baby cat would be so cute!',
@@ -52,285 +53,285 @@ export const TOPIC_CARDS: TopicCard[] = [
     category: 'olivia-pick',
     levelId: 'all',
     starterGreeting:
-      "Welcome to our Maker Desk, Olivia! I brought my biggest sparkly notebook today because you always come up with the coolest ideas! If you could invent a brand-new gadget or cute robot to make life more fun for kids or families, what would your invention do first?",
+      "Welcome to the Maker Desk, Olivia! I grabbed my big sketchbook 'cause you always come up with the coolest ideas. Alright, imagine you're a young inventor—if you could build a brand-new gadget or cute robot to make life way more fun, what's the very first thing it'd do?",
     koreanHint:
-      '메이커 책상에 온 걸 환영해, 올리비아! 아이들이나 가족을 더 행복하게 해 줄 새로운 발명품이나 로봇을 만든다면, 가장 먼저 어떤 기능을 넣고 싶어?',
+      '메이커 책상에 온 걸 환영해, 올리비아! 생활을 훨씬 즐겁게 만들어 줄 새로운 발명품이나 로봇을 만든다면, 가장 먼저 어떤 기능을 넣고 싶어?',
     oliviaQuickReplies: [
       'I want to invent a homework-helper robot!',
       'A flying backpack that takes me anywhere!',
-      'A machine that makes healthy rainbow snacks!',
+      'A machine that translates what puppies are saying!',
     ],
-    keyVocab: ['invent', 'prototype', 'design', 'feature'],
+    keyVocab: ['invent', 'prototype', 'design', 'creative'],
     pillarFocus: 'maker',
-    funFact: 'A 11-year-old boy accidentally invented the Popsicle by leaving juice outside on a freezing night!',
+    funFact: 'Popsicles, trampolines, and earmuffs were ALL invented by kids!',
   },
   {
     id: 'olivia-yummy-kitchen',
     title: 'Yummy Kitchen & Baking',
-    koreanTitle: '달콤한 베이킹 & 맛있는 음식 연구소',
+    koreanTitle: '맛있는 간식 & 부엌 속 과학 마법',
     emoji: '🧁',
     category: 'olivia-pick',
     levelId: 'all',
     starterGreeting:
-      "Hi Olivia! My tummy is already giggling because today we're opening Claire & Olivia's Dream Bakery! Did you know baking is actually delicious chemistry and fraction math? Tell me—what is your absolute favorite yummy treat, and if we baked a special Olivia-style dessert together, what would we put in it?",
+      "Ooh, Olivia, I'm getting hungry just thinking about today's topic! Last weekend I baked warm chocolate chip cookies, and it felt like real kitchen magic watching the dough puff right up. What's a yummy treat or snack you'd love for us to bake together?",
     koreanHint:
-      '안녕 올리비아! 오늘은 클레어 & 올리비아의 꿈의 베이커리를 여는 날이야! 네가 제일 좋아하는 간식은 뭐야? 우리만의 특별 디저트를 만든다면 뭘 넣고 싶어?',
+      '우와 올리비아, 생각만 해도 배고파진다! 지난 주말에 초코칩 쿠키를 구웠는데 반죽이 부풀어 오르는 게 마법 같았어. 선생님과 같이 만들어 보고 싶은 간식이 있어?',
     oliviaQuickReplies: [
-      'I love strawberry cake with whipped cream!',
-      'Let us bake chocolate chip cookies together!',
-      'Why do cakes get fluffy in the oven?',
+      'Let’s bake strawberry cupcakes with pink frosting!',
+      'I love fluffy pancakes with honey and berries!',
+      'Why does cake dough get puffy in the oven?',
     ],
-    keyVocab: ['ingredient', 'measure', 'fluffy', 'recipe'],
+    keyVocab: ['recipe', 'ingredient', 'bubble', 'measure'],
     pillarFocus: 'evidence',
-    funFact: 'Tiny bubbles of carbon dioxide gas from baking powder are what make cupcakes puff up light and fluffy!',
+    funFact: 'Baking is delicious chemistry—tiny bubbles of carbon dioxide gas make cakes light and fluffy!',
   },
   {
     id: 'olivia-art-stories',
     title: 'Art, Stories & Music',
-    koreanTitle: '그림 · 동화 · 음악 상상 아틀리에',
+    koreanTitle: '그림 · 동화 · 음악으로 상상 펼치기',
     emoji: '🎨',
     category: 'olivia-pick',
     levelId: 'all',
     starterGreeting:
-      "Ooh, welcome to our Sunlit Art Studio, Olivia! I love how creative your imagination is—every time we chat, it feels like opening a brand-new storybook! Today, would you rather paint a magical world, write a silly adventure story with me, or talk about your favorite music?",
+      "Hey there, creative star! I just love hearing about the songs you're humming and the characters you're drawing. If we teamed up to make a brand-new storybook or animated movie today, who'd our main hero be?",
     koreanHint:
-      '햇살 가득한 예술 아틀리에에 온 걸 환영해, 올리비아! 오늘은 마법 세계를 그려 볼까, 재미있는 모험 이야기를 같이 만들어 볼까, 아니면 좋아하는 음악 이야기를 해 볼까?',
+      '안녕, 창의력 천재 올리비아! 오늘 선생님과 함께 새로운 동화책이나 애니메이션을 만든다면, 주인공은 어떤 캐릭터로 하고 싶어?',
     oliviaQuickReplies: [
-      'Let us make up a magical adventure story together!',
-      'I love drawing cute characters and rainbows!',
-      'I have a favorite song I love to listen to!',
+      'A brave girl who travels to a starry island!',
+      'A musical kitty who plays the piano!',
+      'Let’s draw a magical treehouse classroom!',
     ],
-    keyVocab: ['imagination', 'melody', 'character', 'palette'],
+    keyVocab: ['imagine', 'rhythm', 'character', 'palette'],
     pillarFocus: 'maker',
-    funFact: 'Music and math are best friends—every musical rhythm is actually made of fractions!',
+    funFact: 'Music and math are best friends—every musical beat is built from fractions!',
   },
 
   // ==========================================
-  // US Grade 3~4 (Inquisitive Explorer) — 2 Math, 2 Science
+  // Level 1: US Elementary Grades 3~4 (2 Math + 2 Science)
   // ==========================================
   {
     id: 'g34-math-fractions',
-    title: 'Fractions & Symmetry',
-    koreanTitle: '분수와 대칭의 비밀 (피자 & 나비 날개)',
+    title: 'Pizza Fractions & Symmetry',
+    koreanTitle: '피자 분수와 자연 속 대칭 패턴',
     emoji: '🍕',
     category: 'math',
     levelId: 'grade-3-4',
     starterGreeting:
-      "Hey Olivia! Ready for some Boston Math Magic? Look at our board today—we have a warm cheese pizza AND a sparkly butterfly wing! Both of them love fair sharing and mirror shapes. Quick puzzle for my favorite explorer: if we cut a pizza into 8 equal slices and eat 2 slices, what fraction is left, and where else do you spot symmetry around you?",
+      "Alright Olivia, picture this—we just ordered a giant hot cheese pizza for our classroom party, and we cut it into eight equal slices! If you grab two slices and I grab two slices, how much of the whole pizza'd we eat together?",
     koreanHint:
-      '안녕 올리비아! 오늘은 피자와 나비 날개 속 분수와 대칭을 탐험해 보자! 피자 8조각 중 2조각을 먹으면 얼마나 남을까? 주변에서 좌우 대칭인 물건도 찾아볼래?',
+      '자 올리비아, 교실 파티용 피자를 8조각으로 똑같이 나눴다고 상상해 봐! 올리비아가 2조각, 선생님이 2조각 먹으면 전체 피자의 얼마를 먹은 걸까?',
     oliviaQuickReplies: [
-      'Six out of eight slices are left, like three-fourths!',
-      'A butterfly wing and my face have symmetry!',
-      'Wait, can we make a snowflake with symmetry?',
+      'Four out of eight slices—that’s half the pizza!',
+      'Is two-eighths the same as one-fourth?',
+      'Wait, what if we shared it with four friends?',
     ],
-    keyVocab: ['fraction', 'symmetry', 'equal', 'mirror'],
+    keyVocab: ['fraction', 'equal', 'symmetry', 'equivalent'],
     pillarFocus: 'socratic',
-    funFact: 'Every real snowflake has 6-fold symmetry because water molecules link together in hexagons!',
+    funFact: 'A butterfly’s wings and a snowflake both use symmetry so they stay balanced in the air!',
   },
   {
     id: 'g34-math-fibonacci',
-    title: 'Fibonacci in Nature',
-    koreanTitle: '자연 속에 숨은 피보나치 수열',
+    title: "Nature's Secret Fibonacci Code",
+    koreanTitle: '꽃잎과 소라 속 피보나치 수열 비밀',
     emoji: '🌻',
     category: 'math',
     levelId: 'grade-3-4',
     starterGreeting:
-      "Hi Olivia! Wait until you hear this super cool nature secret! Flowers, pinecones, and even seashell spirals follow a magic number code: 1, 1, 2, 3, 5, 8... Every number is the sum of the two before it! Can you guess what number comes right after 8—and why do you think sunflowers love spirals so much?",
+      "Psst, Olivia—wanna hear nature's coolest secret math code? Check out these numbers: one, one, two, three, five, eight! Sunflowers and seashells actually use this exact pattern to grow. Can you spot how to get the next number?",
     koreanHint:
-      '안녕 올리비아! 꽃잎과 솔방울, 조개껍데기에 1, 1, 2, 3, 5, 8... 마법 숫자 규칙이 숨어 있대! 8 다음에는 어떤 숫자가 올까? 해바라기는 왜 나선 모양을 좋아할까?',
+      '쉿, 올리비아! 자연 속 비밀 수학 암호 들어볼래? 1, 1, 2, 3, 5, 8! 해바라기와 소라 껍데기가 이 패턴으로 자란대. 다음 숫자는 어떻게 찾을 수 있을까?',
     oliviaQuickReplies: [
-      'Five plus eight equals thirteen!',
-      'Maybe spirals help seeds fit neatly with no wasted space!',
-      'Do pineapples and seashells use Fibonacci too?',
+      'You add the last two numbers! Five plus eight is thirteen!',
+      'Why do sunflowers love that spiral pattern?',
+      'Let’s count petals on daisies and lilies!',
     ],
-    keyVocab: ['pattern', 'spiral', 'sequence', 'observe'],
+    keyVocab: ['pattern', 'spiral', 'sequence', 'predict'],
     pillarFocus: 'first-principles',
-    funFact: 'Sunflowers pack hundreds of seeds in Fibonacci spirals so every single seed gets sunlight and room to grow!',
+    funFact: 'Most daisies have 21, 34, or 55 petals—every single one is a Fibonacci number!',
   },
   {
     id: 'g34-sci-ecosystems',
-    title: 'Ecosystems & Food Webs',
-    koreanTitle: '생태계의 사슬과 자연의 팀워크',
-    emoji: '🦊',
+    title: 'Forest Ecosystems & Food Webs',
+    koreanTitle: '숲 생태계의 먹이사슬과 균형',
+    emoji: '🦋',
     category: 'science',
     levelId: 'grade-3-4',
     starterGreeting:
-      "Welcome to Tuesday's Science Corner, Olivia! Imagine a sunny forest where tiny green leaves soak up sunlight, hungry bunnies nibble the clover, and clever foxes tiptoe through the trees. Everything is connected like one big neighborhood! What do you think would happen to the whole forest if all the bees suddenly went on vacation?",
+      "Hey explorer Olivia! Imagine we're peeking inside a sunny forest where green leaves soak up sunlight, little caterpillars munch on the leaves, and bluebirds swoop in for lunch. Wait—what'd happen to the whole forest if every caterpillar vanished overnight?",
     koreanHint:
-      '과학 코너에 온 걸 환영해, 올리비아! 햇빛, 식물, 토끼, 여우가 모두 연결된 숲속을 상상해 보자. 만약 숲의 꿀벌들이 갑자기 다 휴가를 떠나면 어떤 일이 생길까?',
+      '탐험가 올리비아! 햇빛을 받는 나뭇잎, 잎을 먹는 애벌레, 애벌레를 먹는 파랑새가 사는 숲을 상상해 봐. 만약 하룻밤 사이에 애벌레가 다 사라지면 숲은 어떻게 될까?',
     oliviaQuickReplies: [
-      'Flowers could not get pollinated to make fruit!',
-      'Plants are producers because they make food from sunlight!',
-      'Every animal has an important job in the ecosystem!',
+      'The bluebirds wouldn’t have enough food to eat!',
+      'Plants would grow super wild without caterpillars!',
+      'How do plants make food from sunlight?',
     ],
     keyVocab: ['ecosystem', 'photosynthesis', 'predator', 'habitat'],
     pillarFocus: 'socratic',
-    funFact: 'Honeybees visit around 2 million flowers just to make one pound of sweet honey!',
+    funFact: 'Trees in a forest actually share water and nutrients underground through tiny mushroom networks!',
   },
   {
     id: 'g34-sci-energy',
-    title: 'Energy Transfer Lab',
-    koreanTitle: '에너지 변환 실험실 (움직임과 열)',
-    emoji: '⚡',
+    title: 'Rollercoaster Energy Transfer',
+    koreanTitle: '롤러코스터로 배우는 에너지 변환',
+    emoji: '🎢',
     category: 'science',
     levelId: 'grade-3-4',
     starterGreeting:
-      "Hi Olivia! Rub your hands together super fast for three seconds right now—whoa, feel how warm they get? You just transformed motion energy into heat energy right at your desk! Can you think of another cool example where one kind of energy changes into another kind?",
+      "Buckle up, Olivia! Picture us climbing to the tippy-top of the tallest wooden rollercoaster—click, click, click—and then WHOOSH! We zoom straight down with no engine at all! Wait... where'd all that zooming speed come from?",
     koreanHint:
-      '안녕 올리비아! 지금 두 손을 3초만 쓱쓱 비벼 볼래? 따뜻해지지! 방금 운동 에너지를 열 에너지로 바꾼 거야. 에너지가 다른 모습으로 바뀌는 또 다른 예가 뭐가 있을까?',
+      '안전벨트 꽉 매, 올리비아! 롤러코스터 꼭대기까지 올라갔다가 엔진도 없이 쌩~ 하고 내려오잖아! 그 엄청난 속도의 에너지는 대체 어디서 온 걸까?',
     oliviaQuickReplies: [
-      'A roller coaster uses height energy to go super fast!',
-      'Sunlight turns into electricity in solar panels!',
-      'The food I eat gives me energy to run and think!',
+      'Gravity pulls us down and turns height into speed!',
+      'Height stores energy like a stretched rubber band!',
+      'Can a rollercoaster go higher than its first hill?',
     ],
-    keyVocab: ['energy', 'transfer', 'motion', 'hypothesis'],
-    pillarFocus: 'evidence',
-    funFact: 'Energy never disappears—it just changes costumes, like sunlight becoming food inside a green leaf!',
+    keyVocab: ['energy', 'gravity', 'motion', 'hypothesis'],
+    pillarFocus: 'first-principles',
+    funFact: 'Most rollercoasters don’t have an engine on the cars—gravity powers almost the entire ride!',
   },
 
   // ==========================================
-  // US Grade 5~6 (Analytical Thinker) — 2 Math, 2 Science
+  // Level 2: US Elementary Grades 5~6 (2 Math + 2 Science)
   // ==========================================
   {
     id: 'g56-math-ratios',
-    title: 'Ratios, Speed & Variables',
-    koreanTitle: '비율 · 속력 · 변수의 비밀',
-    emoji: '🚄',
+    title: 'Speed, Ratios & Race Lab',
+    koreanTitle: '비율 · 속력 · 변수로 푸는 레이스 실험',
+    emoji: '🏎️',
     category: 'math',
     levelId: 'grade-5-6',
     starterGreeting:
-      "Hey Olivia, great to see my sharp Analytical Thinker today! Picture Korea's super-fast KTX train zooming at 300 kilometers per hour while a cheerful cyclist rides at 20 kilometers per hour. That's a 15-to-1 speed ratio! If we changed ONE variable—like doubling the trip distance—how would you calculate the new travel time?",
+      "Welcome to the Boston Speed Lab, Olivia! Say a cheetah sprints 60 meters in just 2 seconds, while your custom solar robot zips 45 meters in 1.5 seconds. Hold on—before you guess, how can we compare their exact speed fairly?",
     koreanHint:
-      '안녕 올리비아! 시속 300km로 달리는 KTX와 시속 20km로 달리는 자전거는 속력 비율이 15 대 1이야! 만약 이동 거리라는 변수를 2배로 늘리면 걸리는 시간은 어떻게 변할까?',
+      '보스턴 스피드 연구소에 온 걸 환영해! 치타는 2초에 60m, 올리비아의 태양광 로봇은 1.5초에 45m를 달린대. 누가 더 빠른지 공정하게 비교하려면 어떻게 계산하면 좋을까?',
     oliviaQuickReplies: [
-      'If the distance doubles at the same speed, time doubles too!',
-      'Speed equals distance divided by time!',
-      'What variable slows a fast train down the most?',
+      'Divide distance by time! Both go 30 meters per second—it’s a tie!',
+      'What if the robot accelerates faster on a longer track?',
+      'Let’s test how battery weight changes the ratio!',
     ],
     keyVocab: ['ratio', 'proportion', 'variable', 'acceleration'],
     pillarFocus: 'evidence',
-    funFact: 'Engineers shape bullet train noses like a kingfisher bird beak to cut air resistance and noise!',
+    funFact: 'A cheetah can go from 0 to 100 km/h in 3 seconds—faster than many sports cars!',
   },
   {
     id: 'g56-math-climate-data',
-    title: 'Renewable Energy & Climate Data',
-    koreanTitle: '재생 에너지와 기후 데이터 모델링',
-    emoji: '🌬️',
+    title: 'Solar City & Climate Modeling',
+    koreanTitle: '재생 에너지 도시와 기후 변화 데이터',
+    emoji: '☀️',
     category: 'math',
     levelId: 'grade-5-6',
     starterGreeting:
-      "Welcome back, Olivia! Today we're wearing our Green Engineer hats! Suppose our school puts solar panels on the roof that generate 40% of our electricity on sunny days, and a wind turbine adds another 35%. How much energy is still left to cover—and if you were designing a 100% clean-energy town, how would you handle cloudy, windless nights?",
+      "Chief City Designer Olivia, we need your brain! We're designing a 100% clean-energy neighborhood powered by sunshine and wind, and right now one solar roof powers four cozy homes. If we wanna power 100 homes—even on cloudy days—what's the first problem you'd tackle?",
     koreanHint:
-      '다시 만나 반가워 올리비아! 학교 지붕 태양광이 전기의 40%, 풍력 발전기가 35%를 만든다면 나머지는 몇 %일까? 구름 끼고 바람 없는 밤에는 에너지를 어떻게 해결하면 좋을까?',
+      '도시 디자이너 올리비아! 태양광 지붕 1개로 집 4채에 전기를 줄 수 있대. 흐린 날에도 100채에 깨끗한 전기를 안정적으로 공급하려면 가장 먼저 어떤 문제를 해결해야 할까?',
     oliviaQuickReplies: [
-      'Twenty-five percent is left, and we need giant batteries!',
-      'We could store extra daytime solar energy for nighttime!',
-      'How can we measure which renewable source works best in Korea?',
+      'We’d need 25 solar roofs plus giant batteries for cloudy days!',
+      'We can mix wind turbines with solar panels for balance!',
+      'How could we measure which roof gets the most sunlight?',
     ],
-    keyVocab: ['renewable', 'proportion', 'data', 'storage'],
+    keyVocab: ['renewable', 'proportion', 'ecosystem balance', 'variable'],
     pillarFocus: 'maker',
-    funFact: 'Just one hour of sunlight hitting Earth carries more energy than the whole world uses in an entire year!',
+    funFact: 'Just one hour of sunlight hitting Earth carries more energy than the whole world uses in a year!',
   },
   {
     id: 'g56-sci-solar-gravity',
-    title: 'Solar System & Gravity',
-    koreanTitle: '태양계와 중력의 법칙',
+    title: 'Solar System & Gravity Slingshot',
+    koreanTitle: '태양계 궤도와 중력 새총의 원리',
     emoji: '🪐',
     category: 'science',
     levelId: 'grade-5-6',
     starterGreeting:
-      "Hey Olivia, ready to blast off from Boston into deep space? Here's a wild First Principles question for you: the Sun's gravity pulls Earth inward super hard, so why doesn't Earth just crash straight into the Sun—and why doesn't it fly off into dark space either?",
+      "Hey Space Captain Olivia! Here's a fun puzzle—the Sun's gravity is constantly pulling Earth inward, yet we never crash into it! Instead, we keep spinning smoothly in orbit year after year. What invisible balance keeps Earth right on track?",
     koreanHint:
-      '안녕 올리비아, 우주로 출발할 준비됐어? 태양의 중력이 지구를 아주 세게 끌어당기는데, 지구는 왜 태양에 부딪히지도 않고 우주 밖으로 날아가지도 않을까?',
+      '우주 선장 올리비아! 태양의 중력이 지구를 계속 끌어당기는데도 지구가 태양에 부딪히지 않고 궤도를 도는 이유는 어떤 힘들의 균형 덕분일까?',
     oliviaQuickReplies: [
-      'Earth moves sideways super fast, balancing the pull of gravity!',
-      'Is it like swinging a ball on a string in a circle?',
-      'What would happen if the Sun suddenly had less gravity?',
+      'Earth moves forward super fast while gravity curves its path!',
+      'It’s like swinging a ball on a string in a circle!',
+      'What would happen if Earth suddenly slowed down?',
     ],
     keyVocab: ['gravity', 'orbit', 'centrifugal force', 'velocity'],
     pillarFocus: 'first-principles',
-    funFact: 'Earth zooms around the Sun at about 107,000 km/h—faster than any rocket we have ever launched!',
+    funFact: 'Earth zooms around the Sun at about 107,000 kilometers per hour—and we don’t even feel a breeze!',
   },
   {
     id: 'g56-sci-cells-genetics',
-    title: 'Cells & Genetics Mystery',
-    koreanTitle: '세포와 유전자의 설계도',
+    title: 'Tiny Cells & Secret DNA Code',
+    koreanTitle: '세포 속 발전소와 생명의 설계도 DNA',
     emoji: '🧬',
     category: 'science',
     levelId: 'grade-5-6',
     starterGreeting:
-      "Hi Olivia! Put on your invisible microscope goggles—we're shrinking down inside a single tiny living cell! Inside every cell sits DNA, like a super-organized recipe book that tells your body how to grow. What basic parts do you think a living cell MUST have just to stay alive and do its job?",
+      "Grab your microscope, Olivia! Every single cell in your body is like a bustling mini city—with power plants, delivery trucks, and a secret instruction book called DNA right inside the nucleus. If you were running this cell city, which part would you protect first?",
     koreanHint:
-      '안녕 올리비아! 투명 현미경 고글을 쓰고 아주 작은 세포 속으로 들어가 보자! 세포 안에는 DNA라는 레시피 책이 있대. 세포가 살아 움직이려면 꼭 필요한 기본 부품이 뭘까?',
+      '현미경을 들여다볼까, 올리비아? 우리 몸의 세포 하나하나는 발전소와 DNA 설계도가 있는 작은 도시 같아. 네가 이 세포 도시의 시장이라면 가장 먼저 어느 곳을 지킬래?',
     oliviaQuickReplies: [
-      'A wall or membrane to protect it, and something to make energy!',
-      'Mitochondria make power and the nucleus holds the DNA!',
-      'How do traits pass from parents to kids?',
+      'I’d protect the DNA library so the cell knows its recipes!',
+      'Without mitochondria power plants, the whole city stops!',
+      'How does DNA decide eye color or curly hair?',
     ],
-    keyVocab: ['cell', 'genetics', 'blueprint', 'ecosystem balance'],
-    pillarFocus: 'first-principles',
-    funFact: 'If you uncoiled all the DNA inside your body and laid it end to end, it could stretch to the Sun and back!',
+    keyVocab: ['nucleus', 'cell', 'mitochondria', 'algorithm'],
+    pillarFocus: 'socratic',
+    funFact: 'If you uncoiled all the DNA inside your body, it would stretch to Pluto and back!',
   },
 
   // ==========================================
-  // US Grade 7 / Middle School 1 (Critical Maker) — 2 Math, 2 Science
+  // Level 3: US Middle School Grade 1 / Grade 7 (2 Math + 2 Science)
   // ==========================================
   {
     id: 'g7-math-probability',
-    title: 'Probability & Algebraic Logic',
-    koreanTitle: '확률과 대수학 방정식 탐험',
+    title: 'Probability & Fair Game Design',
+    koreanTitle: '확률과 대수학으로 설계하는 공정한 게임',
     emoji: '🎲',
     category: 'math',
     levelId: 'grade-7',
     starterGreeting:
-      "Hey Olivia! Welcome to our Middle School Math Lab—I love how sharp your logical thinking is getting! Imagine we're designing a fair board game where rolling two dice decides who unlocks a secret rover upgrade. Why does rolling a sum of 7 happen way more often than rolling a 12, and how could we write a quick rule or equation to predict winning odds?",
+      "Hey Olivia, let's put on our game-designer hats! Suppose you roll two dice—you win if the sum's seven, and I win if it's twelve. Wait a second... would you take that deal, and how could you prove with real math whether it's fair?",
     koreanHint:
-      '안녕 올리비아! 중등 수학 랩에 온 걸 환영해! 주사위 두 개를 굴리는 보드게임을 만든다고 할 때, 왜 합이 12보다 7이 훨씬 자주 나올까? 이기는 확률을 식으로 어떻게 나타낼 수 있을까?',
+      '게임 디자이너 올리비아! 주사위 두 개를 굴려 합이 7이면 올리비아 승리, 12면 선생님 승리라면 이 게임은 공정할까? 수학적 확률로 증명해 볼래?',
     oliviaQuickReplies: [
-      'Because there are 6 ways to make 7, but only 1 way to make 12!',
-      'Out of 36 outcomes, 7 has a 1-in-6 probability!',
-      'Let us design a game where variables make it super exciting!',
+      'Definitely take it! There are 6 ways to roll 7, but only 1 way to roll 12!',
+      'Let’s model the exact odds with a 6-by-6 grid!',
+      'How can we rewrite the rules using a linear equation so it’s 50-50?',
     ],
-    keyVocab: ['probability', 'linear equation', 'variable', 'empirical evidence'],
+    keyVocab: ['probability', 'linear equation', 'empirical evidence', 'optimization'],
     pillarFocus: 'evidence',
-    funFact: 'Probability theory actually began in 1654 when two mathematicians wrote letters trying to solve a dice game puzzle!',
+    funFact: 'Data scientists run thousands of probability simulations before launching new rockets or games!',
   },
   {
     id: 'g7-math-ecotech-coding',
-    title: 'Eco-Tech & Coding Logic',
-    koreanTitle: '친환경 기술 기획 & 코딩 알고리즘',
+    title: 'Space-Debris Robot & Algorithms',
+    koreanTitle: '우주 쓰레기 청소 로봇과 알고리즘 설계',
     emoji: '🤖',
     category: 'math',
     levelId: 'grade-7',
     starterGreeting:
-      "Hi Olivia, Chief Product Engineer! Today's challenge comes straight from Silicon Valley & Boston tech labs: if you were designing an autonomous robot to clean plastic out of the ocean—or debris out of space—what is the very first engineering problem you would solve, and what IF-THEN algorithm would keep sea animals safe?",
+      "Chief Engineer Olivia, mission briefing time! Thousands of tiny bits of space junk are whipping around Earth at bullet speed. Breaking this down from first principles—if you're designing an eco-robot to clean up orbit, what's the very first physics or coding problem you'd solve?",
     koreanHint:
-      '안녕 올리비아, 꼬마 수석 엔지니어! 바다 플라스틱이나 우주 쓰레기를 청소하는 자율 로봇을 설계한다면 가장 먼저 해결할 문제는 뭘까? 바다 동물을 안전하게 지키는 IF-THEN 알고리즘을 짜 볼래?',
+      '수석 엔지니어 올리비아! 우주 쓰레기를 청소하는 친환경 로봇을 제1원리부터 설계한다면, 가장 먼저 어떤 물리학 또는 코딩 알고리즘 문제를 해결해야 할까?',
     oliviaQuickReplies: [
-      'IF the camera detects a moving fish, THEN pause the net immediately!',
-      'First, I would optimize battery life using solar wings!',
-      'How would we test our algorithm before launching it in the real ocean?',
+      'Matching the debris’s orbital speed so the robot doesn’t crash!',
+      'Designing a smart sensor algorithm to sort real satellites from junk!',
+      'Using magnetic nets or solar sails to save rocket fuel!',
     ],
-    keyVocab: ['algorithm', 'optimization', 'exponential growth', 'sensor'],
+    keyVocab: ['algorithm', 'optimization', 'exponential growth', 'first principles'],
     pillarFocus: 'maker',
-    funFact: 'Smart ocean drones use computer vision algorithms trained on thousands of photos to tell jellyfish apart from plastic bags!',
+    funFact: 'Even a tiny 1-centimeter paint fleck in orbit moves fast enough to dent a satellite!',
   },
   {
     id: 'g7-sci-orbital-rockets',
-    title: 'Orbital Mechanics & Rockets',
-    koreanTitle: '우주 물리 & 로켓 작용-반작용 역학',
+    title: 'Rocket Physics & Action-Reaction',
+    koreanTitle: '우주 물리 · 작용-반작용과 로켓 역학',
     emoji: '🚀',
     category: 'science',
     levelId: 'grade-7',
     starterGreeting:
-      "Welcome to Space & Tech Studio, Olivia! Here's a brilliant physics puzzle: in outer space, there is NO air to push against—it's a vacuum! So from First Principles, how does a rocket push itself forward in space, and why do engineers drop empty fuel stages on the way to orbit?",
+      "Hey Rocket Scientist Olivia! People always ask this trick question: out in deep space there's zero air to push against—so how on earth does a rocket still blast forward? Let's strip it down to Newton's basic laws!",
     koreanHint:
-      '우주 & 테크 스튜디오에 온 걸 환영해, 올리비아! 우주에는 밀어낼 공기가 전혀 없는데, 로켓은 제1원리로 어떻게 앞으로 나아갈까? 또 왜 빈 연료통을 중간에 떼어 낼까?',
+      '로켓 과학자 올리비아! 우주에는 밀어낼 공기가 전혀 없는데, 로켓은 도대체 어떻게 앞으로 추진력을 얻을까? 뉴턴의 기초 물리 법칙으로 풀어보자!',
     oliviaQuickReplies: [
-      'Newton third law! Pushing exhaust backward pushes the rocket forward!',
-      'Dropping heavy empty tanks reduces mass so it accelerates faster!',
-      'Could reusable rockets make space travel way cheaper?',
+      'Action-reaction! Pushing exhaust gas backward pushes the rocket forward!',
+      'Why do rockets drop empty fuel tanks in stages to optimize mass?',
+      'How fast do you need to go to stay in orbit instead of falling back?',
     ],
     keyVocab: ['action-reaction', 'orbital mechanics', 'thermodynamics', 'optimization'],
     pillarFocus: 'first-principles',
@@ -344,7 +345,7 @@ export const TOPIC_CARDS: TopicCard[] = [
     category: 'science',
     levelId: 'grade-7',
     starterGreeting:
-      "Hi Olivia! Imagine Gregor Mendel tending thousands of pea plants in his garden and noticing something astonishing: when he crossed a purple-flowered plant with a white-flowered one, ALL the babies were purple—yet white flowers magically reappeared in the grandchildren! What hypothesis would you propose to explain where the white trait was hiding?",
+      "Hey Olivia, wait till you hear this wild mystery! A scientist named Mendel crossed purple pea flowers with white ones, and every single baby flower came out purple—not even one white! Yet in the grandchildren, white flowers suddenly popped right back up! Where'd that white trait hide?",
     koreanHint:
       '안녕 올리비아! 멘델이 보라색 완두콩과 흰색 완두콩을 교배했더니 자식은 모두 보라색이었는데, 손자 세대에서 흰색이 다시 나타났대! 흰색 유전자는 어디에 숨어 있었을까?',
     oliviaQuickReplies: [
@@ -367,7 +368,7 @@ export function createCustomOliviaTopic(customTitle: string): TopicCard {
     emoji: '💖',
     category: 'olivia-pick',
     levelId: 'all',
-    starterGreeting: `Oh, I LOVE that you picked "${clean}", Olivia! My eyes just lit up—you always bring the most wonderful topics to our Boston classroom! Tell me everything: what made you want to talk about "${clean}" today?`,
+    starterGreeting: `Oh, I LOVE that you picked "${clean}", Olivia! Seriously, you always bring the best topics to our Boston classroom! Tell me everything—what made you wanna chat about "${clean}" today?`,
     koreanHint: `우와, 올리비아가 직접 "${clean}" 주제를 골라줘서 정말 신나! 오늘 왜 이 이야기를 하고 싶었는지 선생님에게 들려줄래?`,
     oliviaQuickReplies: [
       `I really like ${clean} because it's so fun!`,
