@@ -125,22 +125,22 @@ const PROVIDER_OPTIONS: ProviderOption[] = [
     id: 'demo',
     title: '무료 체험 모드',
     priceTag: '₩0',
-    subtitle: 'API 키 없이 지금 바로 Ms. Claire의 수업 흐름을 체험해 볼 수 있어요.',
+    subtitle: 'API 키 없이 기본 대화를 가볍게 체험해 볼 수 있어요.',
     emoji: '🎈',
   },
   {
     id: 'gemini',
-    title: 'Gemini 2.5 Flash',
-    priceTag: '월 0~1,500원 · 추천!',
-    subtitle: 'Google 최신 AI + 무료 할당량이 넉넉해 하루 20분씩 매일 대화해도 부담 없어요.',
-    badge: '가성비 최고 추천',
+    title: 'Gemini 실시간 원어민 AI',
+    priceTag: '월 0~8,500원 · 추천!',
+    subtitle: '올리비아가 어떤 주제로 바꿔 말해도 즉시 호응하며 보스턴 원어민 목소리로 대화해요.',
+    badge: '실시간 티키타카 필수',
     emoji: '✨',
   },
   {
     id: 'openai',
     title: 'OpenAI gpt-4o-mini',
     priceTag: '월 1,800~6,500원',
-    subtitle: '자연스러운 영어 대화에 더해, 원하시면 프리미엄 Shimmer 원어민 음성도 켜실 수 있어요.',
+    subtitle: '자연스러운 영어 대화에 더해, 원하시면 프리미엄 Coral 원어민 음성도 켜실 수 있어요.',
     emoji: '🎙️',
   },
 ];
@@ -243,6 +243,46 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
               <div className="text-[10px] font-bold text-slate-400">익힌 단어</div>
             </div>
           </div>
+        </div>
+
+        {/* Instant 1-Second API Key Connection Status Bar */}
+        <div
+          className={`mt-4 rounded-2xl px-4 py-3 border flex flex-wrap items-center justify-between gap-2.5 text-xs ${
+            settings.geminiApiKey.trim() || settings.openaiApiKey.trim()
+              ? 'bg-emerald-50/90 border-emerald-200 text-emerald-800'
+              : 'bg-amber-50 border-amber-300 text-amber-900'
+          }`}
+        >
+          <div className="flex items-center gap-2 font-bold">
+            <KeyRound className="w-4 h-4 shrink-0" />
+            {settings.geminiApiKey.trim() ? (
+              <span>
+                🟢 실시간 Gemini AI 키 연결됨 (끝자리{' '}
+                <code className="bg-white px-1.5 py-0.5 rounded border border-emerald-200">
+                  ...{settings.geminiApiKey.trim().slice(-4)}
+                </code>
+                ) · 자유주제 티키타카 작동 중!
+              </span>
+            ) : settings.openaiApiKey.trim() ? (
+              <span>🟢 실시간 OpenAI 키 연결됨 · 자유주제 티키타카 작동 중!</span>
+            ) : (
+              <span>
+                🟠 이 기기에는 아직 Gemini API 키가 입력되지 않았어요 (현재 체험 모드)
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (settings.provider === 'demo') {
+                updateField('provider', 'gemini');
+              }
+              document.getElementById('ai-key-section')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+            className="px-3.5 py-1.5 rounded-xl bg-coral-500 hover:bg-coral-600 text-white font-extrabold shadow-sm transition shrink-0"
+          >
+            {settings.geminiApiKey.trim() ? '🔑 키 확인·변경하기 ↓' : '🔑 Gemini 키 지금 입력하기 ↓'}
+          </button>
         </div>
       </section>
 
@@ -611,7 +651,10 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
       </section>
 
       {/* SECTION 3: AI Brain & US East Coast Voice Settings */}
-      <section className="rounded-[2rem] bg-white border border-sunbeam-200/80 p-6 sm:p-7 shadow-soft space-y-6">
+      <section
+        id="ai-key-section"
+        className="rounded-[2rem] bg-white border border-sunbeam-200/80 p-6 sm:p-7 shadow-soft space-y-6 scroll-mt-24"
+      >
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-sunbeam-100 text-sunbeam-500 flex items-center justify-center shrink-0">
             <Brain className="w-5 h-5" />
@@ -669,27 +712,36 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
           </div>
         </div>
 
-        {/* API Key Inputs (Contextual + Clear Beginner Help) */}
-        {settings.provider !== 'demo' && (
-          <div className="rounded-3xl bg-cream border border-sunbeam-200/80 p-5 space-y-4">
-            <div className="flex items-start gap-2.5">
-              <KeyRound className="w-5 h-5 text-coral-500 shrink-0 mt-0.5" />
-              <div className="text-xs text-slate-600 leading-relaxed">
-                <strong className="text-slate-800">개인 API 키 안전 보관 안내:</strong> 입력하신 키는
-                외부 서버로 절대 저장되지 않으며, 오직 지금 사용 중인 브라우저의 로컬 저장소
-                (<code className="bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[11px]">localStorage</code>)에만
-                보관됩니다.
-              </div>
+        {/* API Key Inputs (Always visible for Gemini/Demo so parents never have to hunt for it!) */}
+        <div className="rounded-3xl bg-cream border border-sunbeam-200/80 p-5 space-y-4">
+          <div className="flex items-start gap-2.5">
+            <KeyRound className="w-5 h-5 text-coral-500 shrink-0 mt-0.5" />
+            <div className="text-xs text-slate-600 leading-relaxed">
+              <strong className="text-slate-800">개인 API 키 안전 보관 안내:</strong> 입력하신 키는
+              외부 서버로 절대 저장되지 않으며, 오직 지금 사용 중인 브라우저의 로컬 저장소
+              (<code className="bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[11px]">localStorage</code>)에만
+              보관됩니다.{' '}
+              {settings.provider === 'demo' && (
+                <strong className="text-coral-600">
+                  아래 칸에 Gemini 키를 붙여넣기만 하면 자동으로 실시간 대화 모드로 전환돼요!
+                </strong>
+              )}
             </div>
+          </div>
 
-            {settings.provider === 'gemini' && (
-              <div className="space-y-2.5">
-                <label
-                  htmlFor="gemini-api-key"
-                  className="block text-xs font-bold text-slate-700"
-                >
-                  Google Gemini API 키 (무료 발급 가능)
-                </label>
+          {settings.provider !== 'openai' && (
+            <div className="space-y-2.5">
+              <label
+                htmlFor="gemini-api-key"
+                className="flex items-center justify-between gap-2 text-xs font-bold text-slate-700"
+              >
+                <span>Google Gemini API 키 (무료 발급 가능 · 입력 즉시 자동 저장)</span>
+                {settings.geminiApiKey.trim() && (
+                  <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full text-[11px] font-extrabold">
+                    ✅ 저장 완료
+                  </span>
+                )}
+              </label>
                 <div className="relative flex items-center">
                   <input
                     id="gemini-api-key"
@@ -1008,7 +1060,6 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
               </div>
             )}
           </div>
-        )}
 
         {/* US East Coast Voice Selector + Test Button */}
         <div className="rounded-3xl bg-skyjoy-50/50 border border-skyjoy-100 p-5 space-y-3">
