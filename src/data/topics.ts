@@ -2,7 +2,31 @@ import type { TopicCard } from '../types';
 
 export const TOPIC_CARDS: TopicCard[] = [
   // ==========================================
-  // Olivia's Imagination World: Chiikawa, Comics, Books & Roleplay (6 NEW topics!)
+  // #1 Default: Zero-Topic Free Talk (Start talking about ANYTHING immediately!)
+  // ==========================================
+  {
+    id: 'olivia-free-chat',
+    title: 'Free Talk — Anything on Your Mind!',
+    koreanTitle: '주제 선택 없이 바로 자유 수다! (뭐든지 말해보세요)',
+    emoji: '🎙️',
+    category: 'imagination',
+    levelId: 'all',
+    starterGreeting:
+      "Hey Olivia! I'm SO happy to see you today! You don't even have to pick a topic—just tell me literally anything on your mind right now! A funny story, Chiikawa, a dream, a book, or whatever happened today—I'm all ears!",
+    koreanHint:
+      '안녕 올리비아! 오늘 만나서 정말 반가워! 주제를 안 골라도 괜찮아—치이카와, 웃긴 이야기, 꿈, 읽은 책, 오늘 있었던 일 뭐든지 지금 떠오르는 걸 바로 말해줘!',
+    oliviaQuickReplies: [
+      'Guess what happened to me today, Ms. Claire!',
+      'I wanna talk about Chiikawa and Usagi!',
+      'Can I tell you about a super funny dream or story?',
+    ],
+    keyVocab: ['spontaneous', 'hilarious', 'wonder', 'imagine'],
+    pillarFocus: 'socratic',
+    funFact: 'Free-flowing conversation builds real native listening reflexes faster than memorizing any word list!',
+  },
+
+  // ==========================================
+  // Olivia's Imagination World: Chiikawa, Comics, Books & Roleplay
   // ==========================================
   {
     id: 'olivia-chiikawa',
@@ -103,26 +127,6 @@ export const TOPIC_CARDS: TopicCard[] = [
     keyVocab: ['menu', 'specialty', 'sparkling', 'customer'],
     pillarFocus: 'maker',
     funFact: 'Pretend roleplay in English is one of the fastest ways kids build real native fluency!',
-  },
-  {
-    id: 'olivia-free-chat',
-    title: 'Anything Goes! Free Talk',
-    koreanTitle: '완전 자유 주제! 뭐든지 수다방',
-    emoji: '🎙️',
-    category: 'imagination',
-    levelId: 'all',
-    starterGreeting:
-      "Hey Olivia! Zero rules today—you're totally the boss of our chat! Whether it's Chiikawa, a funny dream you had last night, a book you loved, or something wild you just thought of—hit me! What's on your mind right now?",
-    koreanHint:
-      '안녕 올리비아! 오늘은 규칙 없이 올리비아가 완전히 대장이야! 치이카와든, 어젯밤 꿈이든, 읽은 책이든 지금 머릿속에 떠오르는 아무 이야기나 들려줘!',
-    oliviaQuickReplies: [
-      'Can I tell you about a super wild dream I had?',
-      'Let’s talk about my favorite cute characters and stickers!',
-      'Ms. Claire, ask me a super fun Would-You-Rather question!',
-    ],
-    keyVocab: ['spontaneous', 'wild', 'hilarious', 'wonder'],
-    pillarFocus: 'socratic',
-    funFact: 'Free-flowing conversation builds real native listening reflexes faster than memorizing any word list!',
   },
 
   // ==========================================

@@ -164,6 +164,7 @@ export interface TeacherReplyResult {
   quickReplies: string[];
   clipId?: string;
   detectedFavorite?: string;
+  detectedTopic?: string;
   tokenUsage?: {
     inputTokens: number;
     outputTokens: number;

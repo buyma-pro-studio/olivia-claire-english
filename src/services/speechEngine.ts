@@ -979,8 +979,30 @@ function getOrCreateSharedRecognition(): SpeechRecognitionInstance | null {
   return sharedRecognitionInstance;
 }
 
+// Request microphone permission ONCE cleanly inside a user tap, then IMMEDIATELY release audio tracks
+// so Galaxy S25 Edge's Android AudioManager stays 100% free for SpeechRecognition & Stereo Loudspeaker!
+export async function primeMicPermissionOnce(): Promise<boolean> {
+  const existing = await getMicPermissionState();
+  if (existing === 'granted') return true;
+  if (existing === 'denied') return false;
+
+  try {
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((track) => track.stop());
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return true;
+}
+
 export function createSpeechRecognizer(
-  callbacks: SpeechRecognizerCallbacks & { onPermissionDenied?: () => void },
+  callbacks: SpeechRecognizerCallbacks & {
+    onPermissionDenied?: () => void;
+    onNoSpeech?: () => void;
+  },
 ): SpeechRecognizerHandle | null {
   const recognition = getOrCreateSharedRecognition();
   if (!recognition) return null;
@@ -1056,7 +1078,12 @@ export function createSpeechRecognizer(
 
   recognition.onerror = (event) => {
     clearSilenceTimer();
-    if (event.error === 'aborted' || event.error === 'no-speech') {
+    if (event.error === 'aborted') {
+      callbacks.onEnd?.();
+      return;
+    }
+    if (event.error === 'no-speech') {
+      callbacks.onNoSpeech?.();
       callbacks.onEnd?.();
       return;
     }

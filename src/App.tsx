@@ -135,6 +135,13 @@ export default function App() {
   );
 
   const recognizerRef = useRef<SpeechRecognizerHandle | null>(null);
+  const noSpeechRetriesRef = useRef(0);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const isSpeakingRef = useRef(isSpeaking);
+  isSpeakingRef.current = isSpeaking;
+  const isThinkingRef = useRef(isThinking);
+  isThinkingRef.current = isThinking;
   const speechSupported = useMemo(() => isSpeechRecognitionSupported(), []);
   const currentLevel = CURRICULUM_LEVELS[levelId];
   const currentDayTheme = DAILY_THEMES[dayThemeId];
@@ -388,12 +395,30 @@ export default function App() {
           setLastPraise(reply.growthPraise);
         }
 
+        // Dynamic Topic-Following: If Olivia naturally jumped to a brand-new topic, update the header seamlessly!
+        let currentTopicTitle = activeTopic.title;
+        if (reply.detectedTopic && reply.detectedTopic.trim()) {
+          const cleanDetected = reply.detectedTopic.trim();
+          const emojiMatch = cleanDetected.match(/^(\p{Extended_Pictographic})\s*(.+)$/u);
+          const nextEmoji = emojiMatch ? emojiMatch[1] : '✨';
+          const nextTitle = emojiMatch ? emojiMatch[2].trim() : cleanDetected;
+          if (nextTitle && nextTitle.toLowerCase() !== activeTopic.title.toLowerCase()) {
+            currentTopicTitle = nextTitle;
+            setActiveTopic((prev) => ({
+              ...prev,
+              title: nextTitle,
+              koreanTitle: '올리비아가 방금 바꾼 자유 주제 ✨',
+              emoji: nextEmoji,
+            }));
+          }
+        }
+
         // Update growth progress & unlocked stickers
         const { nextProgress, newlyUnlockedStickers } = applyTurnToProgress({
           progress,
           userText,
           reply,
-          topicTitle: activeTopic.title,
+          topicTitle: currentTopicTitle,
           topicCategory: activeTopic.category,
         });
         setProgress(nextProgress);
@@ -418,12 +443,14 @@ export default function App() {
           return nextUsage;
         });
 
-        // Show joyful celebration toast
-        setCelebration({
-          starsEarned: reply.starsEarned,
-          praise: reply.growthPraise,
-          unlockedSticker: newlyUnlockedStickers[0] ?? null,
-        });
+        // Show celebration toast ONLY outside immersive Video Call mode so zero popups interrupt Olivia!
+        if (activeTab !== 'call') {
+          setCelebration({
+            starsEarned: reply.starsEarned,
+            praise: reply.growthPraise,
+            unlockedSticker: newlyUnlockedStickers[0] ?? null,
+          });
+        }
 
         // Speak Ms. Claire's response aloud automatically if enabled
         if (settings.autoSpeak) {
@@ -473,8 +500,25 @@ export default function App() {
         setInterimTranscript(transcript);
       },
       onFinalResult: (finalText) => {
+        noSpeechRetriesRef.current = 0;
         setInterimTranscript('');
         void sendMessageRef.current(finalText);
+      },
+      onNoSpeech: () => {
+        // In Hands-Free mode, gently keep listening if Olivia paused to think/giggle—zero screen touch needed!
+        if (
+          settingsRef.current.handsFreeMode &&
+          !isSpeakingRef.current &&
+          !isThinkingRef.current &&
+          noSpeechRetriesRef.current < 5
+        ) {
+          noSpeechRetriesRef.current += 1;
+          window.setTimeout(() => {
+            if (!isSpeakingRef.current && !isThinkingRef.current) {
+              recognizerRef.current?.start();
+            }
+          }, 450);
+        }
       },
       onEnd: () => {
         setIsListening(false);
@@ -741,6 +785,10 @@ export default function App() {
             onToggleHandsFree={() =>
               handleUpdateSettings({ ...settings, handsFreeMode: !settings.handsFreeMode })
             }
+            onEnableHandsFree={() => {
+              noSpeechRetriesRef.current = 0;
+              handleUpdateSettings({ ...settings, handsFreeMode: true });
+            }}
             onToggleKoreanHint={() =>
               handleUpdateSettings({ ...settings, showKoreanHint: !settings.showKoreanHint })
             }

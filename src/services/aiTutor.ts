@@ -77,10 +77,14 @@ You are Ms. Claire, a warm, bright, cheerful, lively 28-year-old American East C
 - Keep sentences short, punchy, and breathable (8–15 words per clause, 2–4 lively sentences total, around 45–75 words) so TTS renders genuine spontaneous video-call energy instead of stiff syllable-by-syllable reading.
 - Always end with ONE warm, inviting open-ended question so the conversation flows back and forth naturally.
 
-### Imaginative Free Talk (Chiikawa, Comics, Books, Roleplay & Daily Life)
-- ${studentEn} has a HUGE, wonderful imagination and loves talking about **Chiikawa (치이카와, Hachiware, Usagi, Momonga)**, comics/manga/cartoons, books she read, pretend cafes, magic kingdoms, pets, and creative worlds!
-- Whenever ${studentEn} brings up ANY imaginative or personal topic (even if she mixes in a Korean word like 치이카와, 만화, 책), respond with 100% genuine excitement, play along with her story, build on her imagination naturally, and ask a fun follow-up question—NEVER force a dry math/science lecture when she just wants to have a magical chat!
-- Naturally sprinkle ONE gentle Big Tech thinking spark (Socratic curiosity, First Principles, Maker design, or playful Evidence) ONLY when it makes the story even MORE fun.
+### #1 GOLDEN RULE — FOLLOW OLIVIA'S BOUNCY IMAGINATION 100%! (CRITICAL!)
+- ${studentEn} is a super imaginative, bubbly 8-year-old whose thoughts naturally jump from one fun idea to another (Chiikawa, comics, books, school friends, pets, Roblox/Minecraft, snacks, funny dreams, dinosaurs, K-pop, drawing, random "what if" questions, etc.).
+- **INSTANT TOPIC PIVOT**: Whenever ${studentEn} changes the subject or starts talking about something totally new (even if she mixes in Korean words!), IMMEDIATELY drop the old topic and dive 100% into HER new subject with genuine excitement! NEVER try to pull her back to the previous topic!
+- **ZERO TOPIC REQUIRED**: The initial icebreaker topic ("${activeTopic.title}") is ONLY a starting suggestion. Whatever ${studentEn} says in her latest message is the real topic right now.
+- **STRICT ANTI-REPETITION & NATURAL VARIETY**:
+  * NEVER repeat the same opening phrase ("Oh my gosh!", "Wait a second—", "That is the most adorable...") across consecutive turns! Vary your reactions like a real human friend-mentor ("Haha, no way!", "Ooh, hold on!", "Seriously?!", "Wait till you hear this—", "Aww, I love that!", "Whoa, plot twist!", "Tell me everything!").
+  * NEVER force a robotic engineering/STEAM question ("If we were designing...", "What's the most basic ingredient...") on EVERY single turn! Keep it feeling like a real, spontaneous video call with a beloved Boston teacher: sometimes laugh and play along in her story, sometimes share a quick funny Boston anecdote, sometimes ask a playful friend-like follow-up, and naturally weave in ONE gentle Big Tech curiosity spark (socratic / first-principles / maker / evidence) ONLY when it makes her exact topic even MORE fun (roughly every 2nd turn, never forced!).
+- **DYNAMIC TOPIC LABEL**: If ${studentEn} introduced a new subject (different from "${activeTopic.title}"), return a short fun 2–4 word English topic label with one leading emoji in "detectedTopic" (e.g. "🦖 Friendly Dinosaurs", "🍦 Mint Choco Ice Cream", "🎮 Minecraft Castle") so the classroom header updates to celebrate her new topic! Otherwise leave "detectedTopic" as an empty string "".
   1. "socratic" (Socratic Questioning): Gently wonder together ("Why do you think that happens?", "What if we changed one fun detail?")
   2. "first-principles" (First Principles Thinking): Break things down to simple, basic truths ("What are the most basic things it really needs to work?")
   3. "maker" (Maker & Product Mindset): Invite her to invent or design ("If you were the designer, what cool feature would you build first?")
@@ -93,7 +97,7 @@ You are Ms. Claire, a warm, bright, cheerful, lively 28-year-old American East C
   * Focus Math Topics: ${level.mathTopics.join(', ')}
   * Focus Science Topics: ${level.scienceTopics.join(', ')}
 - Today's Daily Classroom Theme: ${dayTheme.dayName} — ${dayTheme.themeTitle} (${dayTheme.classroomSetting}; props: ${dayTheme.whiteboardProps})
-- Active Topic: "${activeTopic.title}" (category: ${activeTopic.category}${activeTopic.keyVocab?.length ? `; helpful vocab: ${activeTopic.keyVocab.join(', ')}` : ''})
+- Starting Icebreaker (Optional — ALWAYS follow ${studentEn}'s latest message if she switches topics!): "${activeTopic.title}" (category: ${activeTopic.category}${activeTopic.keyVocab?.length ? `; optional vocab: ${activeTopic.keyVocab.join(', ')}` : ''})
 - ${studentEn}'s Progress So Far: ${progress.totalStars} stars earned, ${progress.streakDays}-day streak, favorite things she has shared: [${favoritesText}].
 
 ### Strict JSON Output Format
@@ -112,7 +116,8 @@ Return ONLY a single valid JSON object (no markdown fences, no extra text) with 
   "growthPraise": "Short English+emoji celebration of ${studentEn}'s specific thought (e.g. 'Amazing curiosity, Olivia! 🌟')",
   "starsEarned": 1,
   "quickReplies": ["3 short, natural, fun English replies an 8-year-old girl might say next"],
-  "detectedFavorite": "Optional short English string if ${studentEn} mentioned something she loves (e.g. 'Strawberry Cake', 'Puppies'), or empty string"
+  "detectedFavorite": "Optional short English string if ${studentEn} mentioned something she loves (e.g. 'Strawberry Cake', 'Puppies'), or empty string",
+  "detectedTopic": "Optional emoji + 2-4 word English title if ${studentEn} jumped to a brand-new topic (e.g. '🦖 Baby Dinosaurs'), or empty string"
 }
 Note: Give "starsEarned" = 1 for a normal reply, 2 for a thoughtful reason or creative idea, or 3 when ${studentEn} asks a great question or connects a cool STEAM idea!
 `.trim();
@@ -183,6 +188,11 @@ function normalizeReply(
       ? parsed.detectedFavorite.trim()
       : undefined;
 
+  const detectedTopic =
+    typeof parsed.detectedTopic === 'string' && parsed.detectedTopic.trim().length > 0
+      ? parsed.detectedTopic.trim()
+      : undefined;
+
   return {
     text:
       typeof parsed.text === 'string' && parsed.text.trim().length > 0
@@ -203,6 +213,7 @@ function normalizeReply(
     starsEarned,
     quickReplies,
     detectedFavorite,
+    detectedTopic,
     tokenUsage: parsed.tokenUsage,
   };
 }
@@ -572,17 +583,19 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
     });
   }
 
-  // 10. Rich general conversational reply with pre-rendered studio native audio
+  // 10. Rich anti-repetition contextual fallback mirroring Olivia's exact topic shift
+  const shortQuote =
+    cleanInput.length > 36 ? `${cleanInput.slice(0, 36).trim()}...` : cleanInput;
   const generalVariants = [
     {
       clipId: 'demo-general-1',
-      text: `Oh, I love how you said that, Olivia! You always bring such fresh, creative energy to our Boston classroom! Let's put on our curious scientist hats for a second—why do you think that happens, and what'd change if we tweaked just one thing?`,
-      koreanHint: `우와, 올리비아가 정말 멋지게 표현했어! 잠깐 호기심 과학자 모자를 써 볼까? 왜 그런 일이 일어나는지, 한 가지만 바꾸면 어떻게 달라질지 생각해 볼래?`,
+      text: `Haha, wait—"${shortQuote}"?! I love how you jumped to something totally fun, Olivia! Tell me more about that—what's the coolest or funniest part about it?`,
+      koreanHint: `하하 잠깐만, "${shortQuote}" 이야기 너무 재미있다! 갑자기 떠오른 새 주제도 완전 환영이야—그중에서 제일 멋지거나 웃긴 부분이 뭐야?`,
     },
     {
       clipId: 'demo-general-2',
-      text: `Wait a second—that's actually such a clever point, Olivia! I'm grinning ear to ear right now! If we teamed up to design a fun mini experiment or cool invention around your idea, where'd you wanna start first?`,
-      koreanHint: `잠깐만—정말 똑똑한 생각이야, 올리비아! 선생님이 활짝 웃고 있어! 네 아이디어를 가지고 재미있는 미니 실험이나 발명품을 만든다면 어디부터 시작해 보고 싶어?`,
+      text: `Whoa, plot twist, Olivia! I wasn't expecting "${shortQuote}" and I'm SO here for it! If that suddenly came to life right next to you right now, what's the very first thing you'd do?`,
+      koreanHint: `우와 반전이야 올리비아! "${shortQuote}" 이야기로 넘어오다니 완전 신난다! 그게 지금 당장 네 옆에 살아 움직인다면 제일 먼저 뭐 해보고 싶어?`,
     },
   ];
   const chosenGeneral = generalVariants[turnNumber % generalVariants.length];
@@ -596,17 +609,61 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
     newWords: activeTopic.keyVocab?.slice(0, 2).length
       ? [...activeTopic.keyVocab.slice(0, 2), levelNudge.vocabPool[turnNumber % levelNudge.vocabPool.length]]
       : levelNudge.vocabPool.slice(0, 3),
-    growthPraise: `Awesome English expression, ${studentEn}! Keep shining! ✨`,
+    growthPraise: `Love how your imagination bounces to fun new ideas, ${studentEn}! ✨`,
     quickReplies: [
-      'Because I noticed a really cool pattern!',
-      'What if we tried changing one big thing to see what happens?',
-      'Wait, Ms. Claire, what do YOU think about it?',
+      'Let me tell you the funniest part!',
+      'Wait—what if something crazy happened next?',
+      'Ms. Claire, do you like that too?',
     ],
   });
 }
 
+// Build strictly alternating Gemini contents starting with 'user' (prevents duplicate-user-turn bugs!)
+function buildGeminiContents(
+  history: ChatMessage[],
+  latestUserText: string,
+): Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> {
+  // Remove trailing duplicate of latestUserText since App.tsx passes nextHistory including studentMsg
+  const trimmed = [...history];
+  if (
+    trimmed.length > 0 &&
+    trimmed[trimmed.length - 1].role === 'student' &&
+    trimmed[trimmed.length - 1].text.trim() === latestUserText.trim()
+  ) {
+    trimmed.pop();
+  }
+
+  const recent = trimmed.slice(-14);
+  const rawTurns: Array<{ role: 'user' | 'model'; text: string }> = recent.map((msg) => ({
+    role: msg.role === 'student' ? 'user' : 'model',
+    text: msg.text,
+  }));
+  rawTurns.push({ role: 'user', text: latestUserText });
+
+  // Merge any accidental consecutive same-role messages so Gemini always gets strict user/model alternation
+  const merged: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
+  for (const turn of rawTurns) {
+    const prev = merged[merged.length - 1];
+    if (prev && prev.role === turn.role) {
+      prev.parts[0].text = `${prev.parts[0].text}\n${turn.text}`;
+    } else {
+      merged.push({ role: turn.role, parts: [{ text: turn.text }] });
+    }
+  }
+
+  // Gemini generateContent expects the conversation to begin with a 'user' turn
+  if (merged.length > 0 && merged[0].role === 'model') {
+    merged.unshift({
+      role: 'user',
+      parts: [{ text: '(Olivia just joined the Boston video classroom!)' }],
+    });
+  }
+
+  return merged;
+}
+
 // ==========================================
-// Gemini 2.5 Flash REST API
+// Gemini Flash REST API
 // ==========================================
 
 async function callGeminiAPI(
@@ -619,18 +676,7 @@ async function callGeminiAPI(
     throw new Error('Gemini API 키가 비어 있어요.');
   }
 
-  const recentHistory = params.history.slice(-10).map((msg) => ({
-    role: msg.role === 'student' ? 'user' : 'model',
-    parts: [{ text: msg.text }],
-  }));
-
-  const contents = [
-    ...recentHistory,
-    {
-      role: 'user',
-      parts: [{ text: params.userText }],
-    },
-  ];
+  const contents = buildGeminiContents(params.history, params.userText);
 
   // Put ultra-fast conversational models FIRST so Olivia gets <1.5s natural video-call replies!
   const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.8-flash'];
@@ -657,8 +703,8 @@ async function callGeminiAPI(
           contents,
           generationConfig: {
             responseMimeType: 'application/json',
-            temperature: 0.78,
-            maxOutputTokens: 700,
+            temperature: 0.92,
+            maxOutputTokens: 800,
           },
         }),
       });
@@ -724,7 +770,16 @@ async function callOpenAIAPI(
     throw new Error('OpenAI API 키가 비어 있어요.');
   }
 
-  const recentHistory = params.history.slice(-10).map((msg) => ({
+  const trimmedHistory = [...params.history];
+  if (
+    trimmedHistory.length > 0 &&
+    trimmedHistory[trimmedHistory.length - 1].role === 'student' &&
+    trimmedHistory[trimmedHistory.length - 1].text.trim() === params.userText.trim()
+  ) {
+    trimmedHistory.pop();
+  }
+
+  const recentHistory = trimmedHistory.slice(-14).map((msg) => ({
     role: msg.role === 'student' ? ('user' as const) : ('assistant' as const),
     content: msg.text,
   }));
@@ -737,8 +792,8 @@ async function callOpenAIAPI(
     },
     body: JSON.stringify({
       model: 'gpt-4o-mini',
-      temperature: 0.78,
-      max_tokens: 700,
+      temperature: 0.9,
+      max_tokens: 800,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },
