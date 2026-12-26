@@ -93,6 +93,9 @@ export default function App() {
   const [isThinking, setIsThinking] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState('');
   const [micError, setMicError] = useState<string | null>(null);
+  const [activeVoiceLabel, setActiveVoiceLabel] = useState<string>(
+    '🇺🇸 보스턴 네이티브 AI 음성 (Ava Neural)',
+  );
   const [lastPraise, setLastPraise] = useState<string>(
     "Hi Olivia! I'm so excited to explore and grow together today!",
   );
@@ -141,15 +144,30 @@ export default function App() {
   }, []);
 
   const speakText = useCallback(
-    (text: string) => {
+    (text: string, clipId?: string) => {
       if (!text.trim()) return;
       void speakAsClaire({
         text,
         levelId,
         settings,
+        clipId,
         onStart: () => setIsSpeaking(true),
         onEnd: () => setIsSpeaking(false),
-        onError: () => setIsSpeaking(false),
+        onError: (err) => {
+          setIsSpeaking(false);
+          setMicError(err);
+        },
+        onEngineUsed: (label) => setActiveVoiceLabel(label),
+        onGeminiTtsChars: (chars) => {
+          setUsage((prev) => {
+            const next: UsageStats = {
+              ...prev,
+              geminiTtsChars: (prev.geminiTtsChars ?? 0) + chars,
+            };
+            saveUsageStats(next);
+            return next;
+          });
+        },
         onOpenAITtsChars: (chars) => {
           setUsage((prev) => {
             const next: UsageStats = {
@@ -179,9 +197,12 @@ export default function App() {
 
   const handleReplayLast = useCallback(() => {
     if (lastTeacherMessage) {
-      speakText(lastTeacherMessage.text);
+      const clipId = lastTeacherMessage.id.startsWith('welcome-')
+        ? activeTopic.id
+        : undefined;
+      speakText(lastTeacherMessage.text, clipId);
     }
-  }, [lastTeacherMessage, speakText]);
+  }, [activeTopic.id, lastTeacherMessage, speakText]);
 
   const handleCycleDayTheme = useCallback(() => {
     setDayThemeId((prev) => {
@@ -200,7 +221,7 @@ export default function App() {
       setMicError(null);
       setLastPraise(`Yay! Let's explore "${topic.title}" together, ${settings.studentNameEn}!`);
       if (shouldSpeak && settings.autoSpeak) {
-        speakText(intro.text);
+        speakText(intro.text, topic.id);
       }
     },
     [handleStopSpeaking, settings.autoSpeak, settings.studentNameEn, speakText],
@@ -406,7 +427,8 @@ export default function App() {
 
   const handleTestVoice = useCallback(() => {
     speakText(
-      `Hi ${settings.studentNameEn}! I'm Ms. Claire from Boston! I'm SO proud of how curious and bright you are today. Ready to discover something amazing together?`,
+      `Hi ${settings.studentNameEn}! I'm Ms. Claire from Boston! I am SO proud of how curious and bright you are today. Ready to discover something amazing together?`,
+      'voice-preview',
     );
   }, [settings.studentNameEn, speakText]);
 
@@ -431,7 +453,13 @@ export default function App() {
           <div className="flex items-center gap-3">
             <div className="relative w-11 h-11 rounded-2xl overflow-hidden ring-2 ring-coral-200 shadow-sm shrink-0">
               <img
-                src="./assets/claire-teacher.jpg"
+                src={currentDayTheme.portraitUrl}
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (!target.src.endsWith('claire-teacher.jpg')) {
+                    target.src = './assets/claire-teacher.jpg';
+                  }
+                }}
                 alt="Ms. Claire"
                 className="w-full h-full object-cover object-top"
               />
@@ -566,6 +594,7 @@ export default function App() {
                 isListening={isListening}
                 isThinking={isThinking}
                 lastPraise={lastPraise}
+                activeVoiceLabel={activeVoiceLabel}
                 studentNameEn={settings.studentNameEn}
                 onReplayLast={handleReplayLast}
                 onStopSpeaking={handleStopSpeaking}
@@ -672,7 +701,11 @@ export default function App() {
                   showPronunciationTips={settings.showPronunciationTips}
                   studentNameEn={settings.studentNameEn}
                   isThinking={isThinking}
-                  onSpeakMessage={speakText}
+                  onSpeakMessage={(text) => {
+                    const matchedTopic =
+                      text === activeTopic.starterGreeting ? activeTopic.id : undefined;
+                    speakText(text, matchedTopic);
+                  }}
                   onQuickReply={(text) => {
                     void handleSendMessage(text);
                   }}

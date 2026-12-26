@@ -562,30 +562,45 @@ async function callGeminiAPI(
     },
   ];
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-    apiKey,
-  )}`;
+  const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+  let response: Response | null = null;
+  let lastStatus = 0;
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: systemPrompt }],
-      },
-      contents,
-      generationConfig: {
-        responseMimeType: 'application/json',
-        temperature: 0.78,
-        maxOutputTokens: 700,
-      },
-    }),
-  });
+  for (const modelName of modelsToTry) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(
+      apiKey,
+    )}`;
 
-  if (!response.ok) {
-    throw new Error(`Gemini API HTTP ${response.status}`);
+    const attempt = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: systemPrompt }],
+        },
+        contents,
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0.78,
+          maxOutputTokens: 700,
+        },
+      }),
+    });
+
+    if (attempt.ok) {
+      response = attempt;
+      break;
+    }
+    lastStatus = attempt.status;
+    if (attempt.status === 401 || attempt.status === 403) {
+      break;
+    }
+  }
+
+  if (!response || !response.ok) {
+    throw new Error(`Gemini API HTTP ${lastStatus}`);
   }
 
   const data = (await response.json()) as {

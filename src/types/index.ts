@@ -10,7 +10,7 @@ export type TeacherMood = 'waving' | 'cheering' | 'curious' | 'proud' | 'listeni
 
 export type AIProvider = 'demo' | 'gemini' | 'openai';
 
-export type TTSMode = 'browser' | 'openai-tts';
+export type TTSMode = 'auto' | 'gemini-tts' | 'openai-tts' | 'browser';
 
 export type AppTab = 'classroom' | 'garden' | 'parent';
 
@@ -42,6 +42,7 @@ export interface DailyTheme {
   classroomSetting: string;
   whiteboardProps: string;
   badgeEmoji: string;
+  portraitUrl: string;
   gradientClass: string;
   pillClass: string;
 }
@@ -103,6 +104,7 @@ export interface UsageStats {
   openaiInputTokens: number;
   openaiOutputTokens: number;
   openaiTtsChars: number;
+  geminiTtsChars?: number;
   totalTurns: number;
 }
 

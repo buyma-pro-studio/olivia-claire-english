@@ -476,6 +476,27 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                     눌러 키를 복사한 뒤 위 입력칸에 붙여넣으면 끝입니다!
                   </p>
                 </div>
+
+                {/* Gemini 3.8 Native East Coast TTS Toggle */}
+                <label className="flex items-start justify-between gap-3 rounded-2xl bg-white border border-sage-200 p-4 cursor-pointer hover:border-sage-400 transition">
+                  <div>
+                    <div className="text-sm font-bold text-slate-800">
+                      🎙️ Gemini 3.8 보스턴 네이티브 원어민 AI 음성 사용하기 (강력 추천!)
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                      켜면 콩글리쉬 없는 100% 보스턴 원어민 성우급 음성(Zephyr)으로 아이패드·갤럭시 어디서나
+                      또렷하게 말해요! 무료 구간 ₩0, 유료 전환 시에도 월 1~2천원대입니다.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.ttsMode === 'auto' || settings.ttsMode === 'gemini-tts'}
+                    onChange={(e) =>
+                      updateField('ttsMode', e.target.checked ? 'auto' : 'browser')
+                    }
+                    className="mt-1 h-5 w-5 rounded accent-sage-500 shrink-0 cursor-pointer"
+                  />
+                </label>
               </div>
             )}
 
@@ -512,20 +533,20 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                   </p>
                 </div>
 
-                {/* OpenAI Shimmer TTS Toggle */}
+                {/* OpenAI Coral Native East Coast TTS Toggle */}
                 <label className="flex items-start justify-between gap-3 rounded-2xl bg-white border border-coral-100 p-4 cursor-pointer hover:border-coral-300 transition">
                   <div>
                     <div className="text-sm font-bold text-slate-800">
-                      🎙️ OpenAI Shimmer 프리미엄 원어민 목소리 사용하기 (선택)
+                      🎙️ OpenAI Coral 보스턴 네이티브 AI 음성 사용하기 (gpt-4o-mini-tts)
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                      켜면 매우 따뜻한 미국 동부 여성 성우급 음성을 사용합니다 (월 약 ₩4,000~₩6,500 수준).
-                      끄면 무료 브라우저 원어민 음성을 사용해 비용을 아낍니다.
+                      켜면 보스턴 초등 교사 억양 지시가 반영된 네이티브 원어민 AI 음성으로 말해요
+                      (월 약 ₩4,000~₩6,500 수준). 끄면 기기 내장 원어민 음성을 사용합니다.
                     </p>
                   </div>
                   <input
                     type="checkbox"
-                    checked={settings.ttsMode === 'openai-tts'}
+                    checked={settings.ttsMode === 'auto' || settings.ttsMode === 'openai-tts'}
                     onChange={(e) =>
                       updateField('ttsMode', e.target.checked ? 'openai-tts' : 'browser')
                     }
@@ -543,10 +564,10 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
             <div>
               <div className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
                 <Volume2 className="w-4 h-4 text-skyjoy-500" />
-                미국 동부 원어민 목소리 선택 (브라우저 내장 무료 음성)
+                미국 동부 네이티브 음성 설정 (콩글리쉬 자동 차단 적용!)
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Windows/Mac/Chrome에 내장된 미국 영어(en-US) 원어민 음성을 고를 수 있어요.
+                기본값(자동 최고음질)은 보스턴 네이티브 AI 스튜디오 음성을 최우선으로 재생하며, 한국어/어눌한 음성은 자동 차단합니다.
               </p>
             </div>
             <button

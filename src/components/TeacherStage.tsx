@@ -21,6 +21,7 @@ export interface TeacherStageProps {
   isListening: boolean;
   isThinking: boolean;
   lastPraise?: string;
+  activeVoiceLabel?: string;
   studentNameEn: string;
   onReplayLast: () => void;
   onStopSpeaking: () => void;
@@ -86,6 +87,7 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({
   isListening,
   isThinking,
   lastPraise,
+  activeVoiceLabel,
   studentNameEn,
   onReplayLast,
   onStopSpeaking,
@@ -159,9 +161,16 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({
           >
             <div className="relative w-full h-full rounded-[1.45rem] overflow-hidden bg-cream">
               <img
-                src="./assets/claire-teacher.jpg"
+                key={dayTheme.portraitUrl}
+                src={dayTheme.portraitUrl}
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (!target.src.endsWith('claire-teacher.jpg')) {
+                    target.src = './assets/claire-teacher.jpg';
+                  }
+                }}
                 alt={`Ms. Claire — ${dayTheme.dayName} ${dayTheme.themeTitle}`}
-                className="w-full h-full object-cover object-top transition-transform duration-500 hover:scale-[1.03]"
+                className="w-full h-full object-cover object-top transition-all duration-500 hover:scale-[1.03]"
               />
 
               {/* Subtle sunlit vignette at bottom for legibility */}
@@ -201,6 +210,14 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({
         <p className="text-xs font-medium text-slate-500 mt-0.5">
           {level.koreanLabel} · {level.lexile} · {level.wpmRange}
         </p>
+
+        {/* Active Native Voice Quality Pill */}
+        <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sage-50 border border-sage-200/80 text-[11px] font-bold text-sage-600">
+          <Volume2 className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate max-w-[230px]">
+            {activeVoiceLabel || '🇺🇸 보스턴 네이티브 AI 음성 준비됨'}
+          </span>
+        </div>
 
         {/* Live Voice Status Strip */}
         <div className="w-full mt-3.5 min-h-[48px] flex items-center justify-center">

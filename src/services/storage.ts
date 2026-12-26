@@ -16,7 +16,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   provider: 'demo',
   geminiApiKey: '',
   openaiApiKey: '',
-  ttsMode: 'browser',
+  ttsMode: 'auto',
   selectedVoiceURI: '',
   autoSpeak: true,
   showKoreanHint: true,
@@ -78,6 +78,7 @@ function createInitialUsageStats(): UsageStats {
     openaiInputTokens: 0,
     openaiOutputTokens: 0,
     openaiTtsChars: 0,
+    geminiTtsChars: 0,
     totalTurns: 0,
   };
 }

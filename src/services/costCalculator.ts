@@ -32,45 +32,49 @@ const GEMINI_OUTPUT_USD_PER_M = 0.6;
 const OPENAI_INPUT_USD_PER_M = 0.15;
 const OPENAI_OUTPUT_USD_PER_M = 0.6;
 
-// OpenAI tts-1 (shimmer voice): $15 / 1M characters
+// Gemini 3.8 Flash-Lite TTS: ~$0.0015~$0.003 per 10s (~150 chars) -> ~$20/1M chars paid (Free Tier ₩0!)
+const GEMINI_TTS_USD_PER_M_CHARS = 18.0;
+
+// OpenAI gpt-4o-mini-tts (coral voice): ~$15 / 1M characters
 const OPENAI_TTS_USD_PER_M_CHARS = 15.0;
 
 export const COST_PRESETS: CostPreset[] = [
   {
     id: 'demo',
-    name: '무료 체험 모드 (Demo + 브라우저 음성)',
+    name: '무료 체험 + 보스턴 네이티브 스튜디오 음성',
     monthlyKRW: '₩0 / 월',
-    voiceQuality: '미국 동부 브라우저 원어민 음성 (무료)',
-    bestFor: 'API 키 없이 지금 바로 올리비아와 첫 수업 체험하기',
+    voiceQuality: '미국 동부 네이티브 Ava Neural 스튜디오 음성 (무료)',
+    bestFor: 'API 키 없이 지금 바로 보스턴 원어민 발음으로 수업 체험하기',
   },
   {
-    id: 'gemini-browser',
-    name: 'Gemini 2.5 Flash + 브라우저 동부 원어민 음성',
-    monthlyKRW: '₩0 ~ ₩1,500 / 월',
-    voiceQuality: '미국 여성 원어민 음성 (Edge Aria/Jenny 추천)',
-    bestFor: '가성비 최고! 하루 15~20분 매일 대화해도 월 1천원대 이하',
+    id: 'gemini-native-tts',
+    name: 'Gemini 3.5 Flash-Lite + Gemini 3.8 보스턴 네이티브 AI 음성',
+    monthlyKRW: '₩0 ~ ₩2,800 / 월',
+    voiceQuality: 'Gemini 3.8 Native East Coast (Zephyr · 성우급 보스턴 원어민)',
+    bestFor: '강력 추천! API 키 하나로 아이패드·갤럭시에서도 네이티브 발음 & 자유 대화',
     recommended: true,
   },
   {
     id: 'openai-browser',
-    name: 'OpenAI gpt-4o-mini + 브라우저 동부 원어민 음성',
+    name: 'OpenAI gpt-4o-mini + 기기 원어민 음성',
     monthlyKRW: '약 ₩1,800 / 월',
-    voiceQuality: '미국 여성 원어민 음성 (무료 Web Speech API)',
+    voiceQuality: '미국 여성 원어민 음성 (무료 기기 내장)',
     bestFor: '이미 OpenAI API 키가 있는 부모님께 추천',
   },
   {
-    id: 'openai-shimmer',
-    name: 'OpenAI gpt-4o-mini + Shimmer 스튜디오 음성',
+    id: 'openai-coral',
+    name: 'OpenAI gpt-4o-mini + Coral 보스턴 네이티브 AI 음성',
     monthlyKRW: '약 ₩6,500 / 월',
-    voiceQuality: 'OpenAI tts-1 Shimmer (가장 생동감 있는 보스턴 톤)',
-    bestFor: '월 1만 원 예산 안에서 프리미엄 성우급 발음을 원할 때',
+    voiceQuality: 'OpenAI gpt-4o-mini-tts Coral (보스턴 교사 억양 지시 적용)',
+    bestFor: '월 1만 원 예산 안에서 OpenAI 최신 감정 표현 원어민 발음을 원할 때',
   },
 ];
 
 export function estimateMonthlyCostKRW(usage: UsageStats): CostSummary {
   const geminiUSD =
     (usage.geminiInputTokens / 1_000_000) * GEMINI_INPUT_USD_PER_M +
-    (usage.geminiOutputTokens / 1_000_000) * GEMINI_OUTPUT_USD_PER_M;
+    (usage.geminiOutputTokens / 1_000_000) * GEMINI_OUTPUT_USD_PER_M +
+    ((usage.geminiTtsChars ?? 0) / 1_000_000) * GEMINI_TTS_USD_PER_M_CHARS;
 
   const openaiChatUSD =
     (usage.openaiInputTokens / 1_000_000) * OPENAI_INPUT_USD_PER_M +
