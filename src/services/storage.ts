@@ -87,11 +87,17 @@ export function loadSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    const parsed = JSON.parse(raw) as Partial<AppSettings>;
-    return {
+    const parsed = JSON.parse(raw) as Partial<AppSettings> & { _v?: number };
+    const merged: AppSettings = {
       ...DEFAULT_SETTINGS,
       ...parsed,
     };
+    // Auto-migrate legacy v1 'browser' default to v2 'auto' Native East Coast Neural Voice
+    if (!parsed._v && merged.ttsMode === 'browser') {
+      merged.ttsMode = 'auto';
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...merged, _v: 2 }));
+    }
+    return merged;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -99,7 +105,7 @@ export function loadSettings(): AppSettings {
 
 export function saveSettings(settings: AppSettings): void {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...settings, _v: 2 }));
   } catch {
     // Ignore storage quota errors gracefully
   }

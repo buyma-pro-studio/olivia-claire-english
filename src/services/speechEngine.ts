@@ -353,7 +353,7 @@ async function speakWithGeminiTTS(options: SpeakAsClaireOptions): Promise<boolea
     const url = URL.createObjectURL(blob);
 
     onGeminiTtsChars?.(text.length);
-    onEngineUsed?.('🇺🇸 보스턴 네이티브 AI 음성 (Gemini 3.8)');
+    onEngineUsed?.('🇺🇸 보스턴 네이티브 (Gemini 3.8)');
     return await playAudioBlobOrUrl(url, true, onStart, onEnd);
   } catch {
     return false;
@@ -405,7 +405,7 @@ async function speakWithOpenAITTS(options: SpeakAsClaireOptions): Promise<boolea
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);
     onOpenAITtsChars?.(text.length);
-    onEngineUsed?.('🇺🇸 보스턴 네이티브 AI 음성 (OpenAI Coral)');
+    onEngineUsed?.('🇺🇸 보스턴 네이티브 (OpenAI Coral)');
     return await playAudioBlobOrUrl(url, true, onStart, onEnd);
   } catch {
     return false;
@@ -444,7 +444,7 @@ async function speakWithLocalNeuralEngine(options: SpeakAsClaireOptions): Promis
     localTtsAvailableCache = true;
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);
-    onEngineUsed?.('🇺🇸 보스턴 네이티브 스튜디오 음성 (Ava Neural · ₩0)');
+    onEngineUsed?.('🇺🇸 보스턴 네이티브 (Ava Neural · ₩0)');
     return await playAudioBlobOrUrl(url, true, onStart, onEnd);
   } catch {
     localTtsAvailableCache = false;
@@ -464,7 +464,7 @@ async function speakWithPrerecordedClip(options: SpeakAsClaireOptions): Promise<
   try {
     const check = await fetch(url, { method: 'HEAD' });
     if (!check.ok) return false;
-    onEngineUsed?.('🇺🇸 보스턴 네이티브 스튜디오 음성 (Ava Neural · ₩0)');
+    onEngineUsed?.('🇺🇸 보스턴 네이티브 (Ava Neural · ₩0)');
     return await playAudioBlobOrUrl(url, false, onStart, onEnd);
   } catch {
     return false;
