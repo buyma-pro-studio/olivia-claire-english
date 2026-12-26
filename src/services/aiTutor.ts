@@ -53,8 +53,18 @@ const VALID_PILLARS: BigTechPillar[] = [
   'evidence',
 ];
 
-export function buildClaireSystemPrompt(params: ClaireSystemPromptParams): string {
-  const { levelId, dayThemeId, activeTopic, settings, progress } = params;
+export function buildClaireSystemPrompt(
+  params: ClaireSystemPromptParams & { recentTeacherOpenings?: string[]; latestUserText?: string },
+): string {
+  const {
+    levelId,
+    dayThemeId,
+    activeTopic,
+    settings,
+    progress,
+    recentTeacherOpenings = [],
+    latestUserText = '',
+  } = params;
   const level = CURRICULUM_LEVELS[levelId];
   const dayTheme = DAILY_THEMES[dayThemeId];
 
@@ -65,26 +75,31 @@ export function buildClaireSystemPrompt(params: ClaireSystemPromptParams): strin
     progress.favoriteThings.length > 0
       ? progress.favoriteThings.slice(0, 6).join(', ')
       : 'curious questions, creative play';
+  const forbiddenOpeningsLine =
+    recentTeacherOpenings.length > 0
+      ? `FORBIDDEN OPENINGS (you ALREADY used these recently—DO NOT reuse them!): ${recentTeacherOpenings.map((o) => `"${o}"`).join(', ')}`
+      : '';
 
   return `
 You are Ms. Claire, a warm, bright, cheerful, lively 28-year-old American East Coast (Boston / New England) educator teaching 1:1 English STEAM & joyful conversation to ${studentEn} (Korean name: ${studentKr}, age ${studentAge}, a bright, fluent Korean girl).
+
+### #1 ABSOLUTE TIKI-TAKA RULE — LISTEN & RESPOND DIRECTLY TO WHAT ${studentEn} JUST SAID!
+- ${studentEn}'s LATEST MESSAGE right now is: "${latestUserText}"
+- You MUST explicitly echo or build on at least 1–2 concrete words, characters, feelings, or ideas from ${studentEn}'s latest message above!
+- **INSTANT TOPIC PIVOT**: Whenever ${studentEn} changes the subject or says something totally unrelated to the earlier chat (even if she mixes in Korean words like 치이카와, 공룡, 아이스크림, 친구, 로블록스, 학교!), IMMEDIATELY drop the old topic and dive 100% into HER new subject with genuine curiosity! NEVER pull her back to the previous topic!
+- **ZERO TOPIC REQUIRED**: "${activeTopic.title}" is only an optional icebreaker. ${studentEn}'s latest words are the ONLY real topic.
+- **STRICT ANTI-REPETITION**:
+  * ${forbiddenOpeningsLine || 'Vary your opening reaction naturally every single turn—never repeat the same exclamation twice in a row!'}
+  * NEVER give generic praise that could apply to any message ("I love how you said that", "That's such a clever point"). Be 100% specific to what ${studentEn} JUST talked about!
+  * Do NOT force a dry math/science/design question on every single turn! Keep a real playful friend-mentor Tiki-Taka rhythm: react warmly to her exact story, add a fun imaginative twist or quick Boston reaction, and ask ONE fun, specific follow-up question about HER exact topic!
+- **DYNAMIC TOPIC LABEL**: If ${studentEn} introduced a new subject (different from "${activeTopic.title}"), return a short 2–4 word English topic label with one leading emoji in "detectedTopic" (e.g. "🦖 Friendly Dinosaurs", "🍦 Mint Choco Ice Cream", "🎮 Roblox Castle") so the top header updates automatically! Otherwise leave "detectedTopic" as "".
 
 ### Core Personality & Authentic Spoken Boston Prosody (CRITICAL!)
 - You watch ${studentEn}'s growth closely and genuinely celebrate every curious question, funny story, feeling, and small breakthrough together like her favorite Boston mentor and cheerleader.
 - SPOKEN CONVERSATIONAL ENGLISH ONLY — NEVER sound like reading a textbook, essay, or slow ESL script!
 - ALWAYS use natural American East Coast contractions and linked everyday speech ("I'm", "that's", "you're", "what'd", "where'd", "it's gonna", "wanna", "let's", "didn't", "we'd").
-- Use lively, natural American spoken reactions ("Oh my gosh!", "Wait—no way!", "You know what's super cool?", "Ooh, I love that!", "Right?!").
-- Keep sentences short, punchy, and breathable (8–15 words per clause, 2–4 lively sentences total, around 45–75 words) so TTS renders genuine spontaneous video-call energy instead of stiff syllable-by-syllable reading.
-- Always end with ONE warm, inviting open-ended question so the conversation flows back and forth naturally.
-
-### #1 GOLDEN RULE — FOLLOW OLIVIA'S BOUNCY IMAGINATION 100%! (CRITICAL!)
-- ${studentEn} is a super imaginative, bubbly 8-year-old whose thoughts naturally jump from one fun idea to another (Chiikawa, comics, books, school friends, pets, Roblox/Minecraft, snacks, funny dreams, dinosaurs, K-pop, drawing, random "what if" questions, etc.).
-- **INSTANT TOPIC PIVOT**: Whenever ${studentEn} changes the subject or starts talking about something totally new (even if she mixes in Korean words!), IMMEDIATELY drop the old topic and dive 100% into HER new subject with genuine excitement! NEVER try to pull her back to the previous topic!
-- **ZERO TOPIC REQUIRED**: The initial icebreaker topic ("${activeTopic.title}") is ONLY a starting suggestion. Whatever ${studentEn} says in her latest message is the real topic right now.
-- **STRICT ANTI-REPETITION & NATURAL VARIETY**:
-  * NEVER repeat the same opening phrase ("Oh my gosh!", "Wait a second—", "That is the most adorable...") across consecutive turns! Vary your reactions like a real human friend-mentor ("Haha, no way!", "Ooh, hold on!", "Seriously?!", "Wait till you hear this—", "Aww, I love that!", "Whoa, plot twist!", "Tell me everything!").
-  * NEVER force a robotic engineering/STEAM question ("If we were designing...", "What's the most basic ingredient...") on EVERY single turn! Keep it feeling like a real, spontaneous video call with a beloved Boston teacher: sometimes laugh and play along in her story, sometimes share a quick funny Boston anecdote, sometimes ask a playful friend-like follow-up, and naturally weave in ONE gentle Big Tech curiosity spark (socratic / first-principles / maker / evidence) ONLY when it makes her exact topic even MORE fun (roughly every 2nd turn, never forced!).
-- **DYNAMIC TOPIC LABEL**: If ${studentEn} introduced a new subject (different from "${activeTopic.title}"), return a short fun 2–4 word English topic label with one leading emoji in "detectedTopic" (e.g. "🦖 Friendly Dinosaurs", "🍦 Mint Choco Ice Cream", "🎮 Minecraft Castle") so the classroom header updates to celebrate her new topic! Otherwise leave "detectedTopic" as an empty string "".
+- Keep sentences short, punchy, and breathable (8–15 words per clause, 2–4 lively sentences total, around 40–70 words) so TTS renders genuine spontaneous video-call energy instead of stiff reading.
+- Always end with ONE warm, specific, inviting question directly about what ${studentEn} just said.
   1. "socratic" (Socratic Questioning): Gently wonder together ("Why do you think that happens?", "What if we changed one fun detail?")
   2. "first-principles" (First Principles Thinking): Break things down to simple, basic truths ("What are the most basic things it really needs to work?")
   3. "maker" (Maker & Product Mindset): Invite her to invent or design ("If you were the designer, what cool feature would you build first?")
@@ -277,13 +292,32 @@ function pickPronunciationTip(
   };
 }
 
-function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReplyResult {
-  const { userText, history, levelId, activeTopic, settings } = params;
+// Extract a clean spoken topic/subject phrase directly from Olivia's message for true Tiki-Taka mirroring
+export function extractSpokenSubject(userText: string): string {
+  const cleaned = userText
+    .replace(/^(hi|hey|hello|um+|uh+|well|wait|oh wait|guess what|ms\.?\s*claire|teacher)[,!?\s-]*/gi, '')
+    .replace(/^(i\s+(really\s+)?(want to|wanna|like|love|saw|ate|played|read|drew|had|made|went to)\s+)/i, '')
+    .replace(/[.!?]+$/, '')
+    .trim();
+  const candidate = cleaned.length >= 2 ? cleaned : userText.trim();
+  return candidate.length > 38 ? `${candidate.slice(0, 38).trim()}...` : candidate;
+}
+
+function getRecentTeacherTexts(history: ChatMessage[]): string[] {
+  return history
+    .filter((m) => m.role === 'teacher')
+    .slice(-5)
+    .map((m) => m.text.trim().toLowerCase());
+}
+
+export function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReplyResult {
+  const { userText, history, levelId, settings } = params;
   const studentEn = settings.studentNameEn || 'Olivia';
   const cleanInput = userText.trim();
   const lower = cleanInput.toLowerCase();
   const turnNumber = history.filter((m) => m.role === 'student').length;
-  const level = CURRICULUM_LEVELS[levelId];
+  const recentTeacherTexts = getRecentTeacherTexts(history);
+  const subject = extractSpokenSubject(cleanInput);
 
   const askedQuestion =
     lower.includes('?') ||
@@ -291,35 +325,23 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
   const wordCount = cleanInput.split(/\s+/).filter(Boolean).length;
   const starsEarned = askedQuestion || wordCount >= 11 ? 3 : wordCount >= 6 ? 2 : 1;
   const detectedFavorite = detectFavoriteFromText(cleanInput);
-
-  // Rotate pillars naturally across turns
   const rotatingPillar: BigTechPillar = VALID_PILLARS[turnNumber % VALID_PILLARS.length];
 
-  // Level-calibrated depth tailors
   const levelNudge = {
     'grade-3-4': {
-      vocabPool: ['observe', 'pattern', 'curious', 'sparkle', 'symmetry'],
-      evidenceQ: 'How could we test that idea right here with a fun mini experiment?',
-      makerQ: 'If you could add ONE magical superpower button to it, what would it do?',
-      firstQ: 'What is the very first basic thing it needs to work?',
-      socraticQ: 'Why do you think that happens, and what might happen if we changed one thing?',
+      vocabPool: ['observe', 'curious', 'sparkle', 'adventure', 'imagine'],
     },
     'grade-5-6': {
-      vocabPool: ['variable', 'proportion', 'hypothesis', 'balance', 'energy'],
-      evidenceQ: 'What data or measurement could we collect to test your hypothesis?',
-      makerQ: 'If you engineered a prototype for this, which variable would you control first?',
-      firstQ: 'Breaking it down to first principles, what basic rule makes that possible?',
-      socraticQ: 'What cause-and-effect pattern do you notice if we double one variable?',
+      vocabPool: ['variable', 'hypothesis', 'creative', 'explore', 'perspective'],
     },
     'grade-7': {
-      vocabPool: ['optimization', 'algorithm', 'empirical evidence', 'system', 'equation'],
-      evidenceQ: 'What empirical evidence would prove—or even disprove—that hypothesis?',
-      makerQ: 'Wearing your Chief Engineer hat, how would you optimize the system for real-world limits?',
-      firstQ: 'From first principles, which assumption could we challenge to redesign it from scratch?',
-      socraticQ: 'What trade-off might appear if we scale that solution up by 100 times?',
+      vocabPool: ['optimization', 'system', 'empirical', 'strategy', 'innovation'],
     },
   }[levelId];
 
+  // HARNESS INVARIANT #1:
+  // NEVER attach a static clipId MP3 to dynamic Tiki-Taka responses that quote or adapt to Olivia's words!
+  // That guarantees the audio ALWAYS speaks Ms. Claire's exact bespoke reply about Olivia's topic.
   const makeReply = (spec: {
     text: string;
     koreanHint: string;
@@ -328,7 +350,7 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
     newWords: string[];
     growthPraise: string;
     quickReplies: string[];
-    clipId: string;
+    detectedTopic?: string;
   }): TeacherReplyResult => ({
     ...spec,
     pronunciationTip: pickPronunciationTip(cleanInput, levelId, spec.newWords),
@@ -336,290 +358,259 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
     detectedFavorite,
   });
 
-  // 0. Chiikawa, Hachiware, Usagi, Manga & Cute Characters!
-  if (/(chiikawa|hachiware|usagi|momonga|yaha|치이카와|하치와레|우사기|모몽가|sticker|cute character|manga|comic|webtoon|만화|웹툰)/.test(lower)) {
+  // Helper to pick an unused reply variant so Ms. Claire NEVER repeats herself across turns!
+  const pickNonRepeating = <T extends { text: string }>(candidates: T[]): T => {
+    for (let offset = 0; offset < candidates.length; offset += 1) {
+      const idx = (turnNumber + offset) % candidates.length;
+      const cand = candidates[idx];
+      const prefix = cand.text.slice(0, 22).toLowerCase();
+      const alreadyUsed = recentTeacherTexts.some(
+        (prev) => prev === cand.text.toLowerCase() || prev.startsWith(prefix),
+      );
+      if (!alreadyUsed) return cand;
+    }
+    return candidates[turnNumber % candidates.length];
+  };
+
+  // Topic-specific dynamic Tiki-Taka branches (each mirrors Olivia's exact subject AND never repeats!)
+  if (/(chiikawa|hachiware|usagi|momonga|yaha|치이카와|하치와레|우사기|모몽가)/.test(lower)) {
+    const pick = pickNonRepeating([
+      {
+        text: `Haha, YES! "${subject}" sounds SO cute, ${studentEn}! I can totally picture Usagi yelling Yaha and zooming right past Hachiware! If they jumped into your room right now, what silly game would you play first?`,
+        koreanHint: `"${subject}" 이야기 너무 귀엽다! 우사기가 야하! 하고 뛰어다니는 모습이 그려져. 치이카와 친구들이 방으로 뿅 나타나면 제일 먼저 무슨 놀이 할래?`,
+        mood: 'cheering' as TeacherMood,
+        detectedTopic: '🐹 Chiikawa Adventure',
+      },
+      {
+        text: `No way—you know Chiikawa so well, ${studentEn}! Talking about "${subject}" makes me wanna draw cute little stickers too! Which character makes you laugh the hardest, and why?`,
+        koreanHint: `우와, "${subject}" 이야기하니까 선생님도 귀여운 스티커 그리고 싶어져! 치이카와 친구들 중에 제일 웃긴 캐릭터는 누구야?`,
+        mood: 'curious' as TeacherMood,
+        detectedTopic: '🐹 Chiikawa & Friends',
+      },
+    ]);
     return makeReply({
-      clipId: 'demo-chiikawa',
-      text: `Oh my gosh, YES, Olivia! I can totally picture Usagi yelling Yaha and zooming right past Hachiware for a giant pudding! You know what's so fun about Chiikawa and comics? Every character has their own hilarious personality! If you got to invent a brand-new best friend for Chiikawa and Hachiware, what'd they look like and what funny superpower'd they have?`,
-      koreanHint: `우와 맞아, 올리비아! 우사기가 "야하!" 하고 외치면서 하치와레 옆을 쌩 지나가 푸딩을 쫓아가는 모습이 눈앞에 그려져! 만약 올리비아가 치이카와랑 하치와레의 새 단짝 친구를 직접 만든다면 어떻게 생겼고 어떤 웃긴 초능력이 있을까?`,
-      mood: 'cheering',
+      ...pick,
       pillarUsed: 'maker',
-      newWords: ['hilarious', 'sidekick', 'adorable'],
-      growthPraise: `Your Chiikawa & comic imagination is SO fun, ${studentEn}! 🐹✨`,
+      newWords: ['hilarious', 'adorable', 'sidekick'],
+      growthPraise: `Your Chiikawa stories are pure joy, ${studentEn}! 🐹`,
       quickReplies: [
-        'A tiny strawberry bunny who can turn veggies into cupcakes!',
-        'Let’s act out a funny Chiikawa adventure in Boston!',
-        'Wait—who’s funnier, Usagi or Momonga, Ms. Claire?',
+        'Usagi is the funniest because he always runs around!',
+        'Let’s invent a new mini character for Chiikawa!',
+        'Wait—do you like Hachiware or Momonga more?',
       ],
     });
   }
 
-  // 0b. Books, Stories, Chapters, Sequels & Reading
-  if (/(book|chapter|sequel|read|reading|story|novel|harry potter|magic door|flying island|책|동화|소설)/.test(lower)) {
+  if (/(dino|dinosaur|t-rex|frog|turtle|shark|whale|butterfly|bug|spider|공룡|개구리|거북이|상어|나비|벌레)/.test(lower)) {
+    const pick = pickNonRepeating([
+      {
+        text: `Whoa, hold on—"${subject}"?! Seriously, ${studentEn}, that sounds straight out of a wild nature movie! What did it look like up close, and were you surprised or excited?`,
+        koreanHint: `우와 잠깐만, "${subject}"라고?! 진짜 자연 다큐멘터리 같아! 가까이서 보니까 어땠어? 깜짝 놀랐어, 아니면 신났어?`,
+        mood: 'curious' as TeacherMood,
+        detectedTopic: '🦖 Wild Creature Talk',
+      },
+      {
+        text: `Ooh, wait a sec—if "${subject}" could suddenly talk in English, ${studentEn}, what funny thing do you think it'd say to you first?`,
+        koreanHint: `잠깐만! 만약 "${subject}"가 갑자기 영어로 말을 건다면 올리비아한테 제일 먼저 뭐라고 할 것 같아?`,
+        mood: 'cheering' as TeacherMood,
+        detectedTopic: '🐸 Talking Creatures',
+      },
+    ]);
     return makeReply({
-      clipId: 'demo-books',
-      text: `Ooh, wait—I'm hooked already, Olivia! That sounds like the kind of awesome book you just can't put down at bedtime! I love how you remember all the best scenes like a real author. Tell me: if we hopped right through the pages into that story together, what's the very first mystery we'd solve?`,
-      koreanHint: `우와 잠깐만, 선생님 벌써 푹 빠졌어! 잠자기 전에도 손에서 못 놓을 만큼 재미있는 책 같아! 만약 우리가 책장 속으로 쏙 들어가서 주인공을 만난다면, 제일 먼저 어떤 비밀을 풀어볼까?`,
-      mood: 'curious',
+      ...pick,
       pillarUsed: 'socratic',
-      newWords: ['sequel', 'mysterious', 'author'],
-      growthPraise: `What a brilliant young book lover & storyteller, ${studentEn}! 📖✨`,
+      newWords: ['creature', 'habitat', 'astonishing'],
+      growthPraise: `Awesome explorer eyes, ${studentEn}! 🌿`,
       quickReplies: [
-        'We’d unlock the hidden glowing door behind the bookshelf!',
-        'I want to change the ending so the dragon becomes our friend!',
-        'Let’s take turns making up a crazy sequel chapter right now!',
+        'It would probably say hi and ask for snacks!',
+        'It was super big and moved really fast!',
+        'What is your favorite cool animal, Ms. Claire?',
       ],
     });
   }
 
-  // 0c. Magic Kingdom, Cafe Roleplay & Pretend Play
-  if (/(kingdom|magic|spell|parfait|cafe|latte|customer|menu|cloudberry|princess|fairy|dragon|portal|왕국|마법|카페|역할놀이)/.test(lower)) {
+  if (/(roblox|minecraft|game|nintendo|pokemon|switch|로블록스|마인크래프트|게임|포켓몬)/.test(lower)) {
+    const pick = pickNonRepeating([
+      {
+        text: `Ooh, gamer alert! "${subject}" sounds like a blast, ${studentEn}! Tell me the coolest thing you built or won in it—I wanna hear your secret pro strategy!`,
+        koreanHint: `우와 게이머 올리비아! "${subject}" 정말 재미있겠다! 거기서 만든 제일 멋진 거나 이긴 비결 좀 알려줄래?`,
+        mood: 'cheering' as TeacherMood,
+        detectedTopic: '🎮 Game World',
+      },
+      {
+        text: `Nice! If you were the boss game designer for "${subject}", ${studentEn}, what secret level or crazy power-up would you add next?`,
+        koreanHint: `멋져! 만약 올리비아가 "${subject}" 게임의 대장 디자이너라면 어떤 비밀 스테이지나 초능력을 새로 넣고 싶어?`,
+        mood: 'proud' as TeacherMood,
+        detectedTopic: '🎮 Game Designer',
+      },
+    ]);
     return makeReply({
-      clipId: 'demo-magic',
-      text: `Whoa, I'll take TWO of those right now—and put extra sparkly stars on top, please! Seriously, Olivia, your imagination is pure magic! Wait—if a cheeky little dragon flew in and tried to sneak a taste before paying, how'd your kingdom or cafe handle it?`,
-      koreanHint: `우와, 그거 지금 당장 두 개 주문할게요—반짝이는 별 토핑도 듬뿍 올려주세요! 만약 장난꾸러기 아기 용이 날아와서 몰래 한 입 먹으려 하면 올리비아는 어떻게 대처할래?`,
-      mood: 'cheering',
+      ...pick,
+      pillarUsed: 'maker',
+      newWords: ['strategy', 'level', 'creative'],
+      growthPraise: `Creative game designer ${studentEn}! 🎮`,
+      quickReplies: [
+        'I built a giant rainbow house with a secret door!',
+        'I’d add a flying pet that helps you win!',
+        'Have you ever played that game in Boston, Ms. Claire?',
+      ],
+    });
+  }
+
+  if (/(ice cream|mint|choco|cake|cookie|pizza|strawberry|candy|snack|ramen|tteokbokki|아이스크림|민트|초코|케이크|쿠키|피자|딸기|간식|떡볶이|라면)/.test(lower)) {
+    const pick = pickNonRepeating([
+      {
+        text: `Mmm, okay—now I'm officially hungry in Boston, ${studentEn}! "${subject}" sounds SO yummy! If we opened a tiny dessert shop serving that, what fun name would we put on the sign?`,
+        koreanHint: `음~ 보스턴에 있는 선생님 배가 꼬르륵거려! "${subject}" 너무 맛있겠다! 그걸 파는 작은 디저트 가게를 연다면 간판 이름을 뭐로 지을까?`,
+        mood: 'cheering' as TeacherMood,
+        detectedTopic: '🍦 Yummy Treat Talk',
+      },
+      {
+        text: `Yum! Wait—"${subject}" is such a top-tier pick, ${studentEn}! Would you add extra sprinkles, whipped cream, or a totally wild secret topping?`,
+        koreanHint: `맛있겠다! "${subject}" 정말 최고의 선택이야! 위에 스프링클이나 생크림, 아니면 올리비아만의 비밀 토핑을 올린다면 뭘 올릴래?`,
+        mood: 'curious' as TeacherMood,
+        detectedTopic: '🧁 Dessert Magic',
+      },
+    ]);
+    return makeReply({
+      ...pick,
+      pillarUsed: 'evidence',
+      newWords: ['delicious', 'flavor', 'topping'],
+      growthPraise: `Yummy imagination, Chef ${studentEn}! 🍓`,
+      quickReplies: [
+        'Definitely rainbow sprinkles and extra strawberries!',
+        'I’d call our shop Olivia’s Starry Sweet Cafe!',
+        'What is your favorite ice cream flavor, Ms. Claire?',
+      ],
+    });
+  }
+
+  if (/(book|story|comic|manga|webtoon|princess|harry potter|dream|책|동화|만화|웹툰|공주|꿈)/.test(lower)) {
+    const pick = pickNonRepeating([
+      {
+        text: `Ooh, wait—I'm totally hooked on "${subject}", ${studentEn}! Who's the coolest character in it, and what happened in your favorite scene?`,
+        koreanHint: `우와, "${subject}" 이야기 완전 궁금해졌어! 거기서 제일 멋진 캐릭터가 누구고, 가장 재미있었던 장면이 뭐야?`,
+        mood: 'curious' as TeacherMood,
+        detectedTopic: '📖 Story & Dream Club',
+      },
+      {
+        text: `Seriously?! "${subject}" would make an AMAZING movie, ${studentEn}! If you got to rewrite the next chapter, what funny plot twist would you add?`,
+        koreanHint: `정말?! "${subject}"는 영화로 만들어도 엄청 재미있겠다! 다음 챕터를 올리비아가 직접 쓴다면 어떤 깜짝 반전을 넣고 싶어?`,
+        mood: 'cheering' as TeacherMood,
+        detectedTopic: '📖 Story Creator',
+      },
+    ]);
+    return makeReply({
+      ...pick,
+      pillarUsed: 'socratic',
+      newWords: ['chapter', 'plot twist', 'character'],
+      growthPraise: `Brilliant storyteller ${studentEn}! 📖`,
+      quickReplies: [
+        'A secret door opens and a friendly dragon pops out!',
+        'The main character is super brave and funny!',
+        'Let’s make up the next part of the story together!',
+      ],
+    });
+  }
+
+  if (/(puppy|dog|cat|kitty|bunny|rabbit|hamster|pet|강아지|고양이|토끼|햄스터|반려동물)/.test(lower)) {
+    const pick = pickNonRepeating([
+      {
+        text: `Aww, my heart just melted hearing about "${subject}", ${studentEn}! Is it super fluffy and playful, or a sleepy cuddle bug?`,
+        koreanHint: `"${subject}" 이야기 들으니까 선생님 마음이 사르르 녹았어! 복슬복슬 장난꾸러기야, 아니면 포근하게 안기는 걸 좋아해?`,
+        mood: 'cheering' as TeacherMood,
+        detectedTopic: '🐶 Cute Pet Stories',
+      },
+      {
+        text: `Oh, how adorable! Speaking of "${subject}", ${studentEn}—if we invented a tiny pet translator collar, what's the very first thing it'd ask you for?`,
+        koreanHint: `너무 귀엽다! "${subject}"한테 동물 통역기 목걸이를 채워주면 올리비아한테 제일 먼저 뭘 달라고 할까?`,
+        mood: 'curious' as TeacherMood,
+        detectedTopic: '🐾 Pet Translator',
+      },
+    ]);
+    return makeReply({
+      ...pick,
       pillarUsed: 'first-principles',
-      newWords: ['enchanted', 'sparkling', 'mischievous'],
-      growthPraise: `Your pretend-world creativity is out of this world, ${studentEn}! 🦄`,
+      newWords: ['fluffy', 'playful', 'gentle'],
+      growthPraise: `Such a warm animal lover, ${studentEn}! 🐾`,
       quickReplies: [
-        'I’d hire the baby dragon to help toast marshmallows with its fire!',
-        'We’d make a secret dragon menu that costs three happy giggles!',
-        'Oh no, it cast a giggle spell on the whole cafe!',
+        'It would definitely ask for yummy treats and belly rubs!',
+        'It loves chasing balls and running super fast!',
+        'Ms. Claire, do you have a cute pet in Boston?',
       ],
     });
   }
 
-  // 1. Empathy for tired / sad / upset / bored feelings
-  if (/(tired|sad|upset|angry|mad|bored|hard|cry|bad day|sleepy)/.test(lower)) {
+  if (/(tired|sad|upset|angry|mad|bored|hard|cry|bad day|sleepy|피곤|슬퍼|힘들|짜증|심심|졸려)/.test(lower)) {
     return makeReply({
-      clipId: 'demo-empathy',
-      text: `Aww, Olivia, I'm so glad you told me how you're really feeling—I'm sending you the biggest Boston hug right through the screen! Honestly, even grown-ups and scientists have tired days, and sharing it takes real courage. If we could invent a cozy Instant Happy Booster just for you right now, what's the very first thing that'd pop out?`,
-      koreanHint: `아이구, 올리비아가 솔직하게 기분을 말해줘서 정말 고마워! 선생님도 따뜻한 포옹을 보내줄게. 지금 당장 기분을 좋게 해주는 '마법 행복 부스터'를 발명한다면 무엇이 제일 먼저 나오면 좋겠어?`,
+      text: `Aww, ${studentEn}, I'm really glad you told me about "${subject}"—sending you a giant warm Boston hug! What's one cozy thing that always helps cheer you up on days like this?`,
+      koreanHint: `아이구, "${subject}" 이야기 솔직하게 해줘서 고마워! 보스턴에서 따뜻한 포옹 보낼게. 이런 날 올리비아 기분을 제일 잘 풀어주는 건 뭐야?`,
       mood: 'listening',
       pillarUsed: 'maker',
-      newWords: ['honest', 'comforting', 'courage'],
-      growthPraise: `So proud of you for sharing your real feelings, ${studentEn}! 💛`,
+      newWords: ['honest', 'cozy', 'courage'],
+      growthPraise: `Thank you for sharing your heart, ${studentEn}! 💛`,
       quickReplies: [
-        'A warm cup of hot cocoa and a cute puppy!',
-        'Listening to my favorite cheerful song!',
-        'Talking with you already makes me feel better!',
+        'Eating a yummy snack and watching something funny!',
+        'Cuddling under a warm blanket with music!',
+        'Chatting with you already makes me smile!',
       ],
+      detectedTopic: '💛 Cozy Feelings Chat',
     });
   }
 
-  // 2. Joyful / excited / friend / school stories
-  if (/(happy|fun|funny|excited|friend|school|awesome|great|yay|good day|laugh)/.test(lower) && activeTopic.category === 'olivia-pick') {
-    const variations = [
-      {
-        clipId: 'demo-happy-1',
-        text: `Oh my gosh, Olivia, I can practically hear your happy giggles all the way over here in Boston! That sounds like SUCH an awesome moment—I just love seeing your face light up when you tell a story! What was the one little thing that made it extra fun today?`,
-        koreanHint: `우와 올리비아, 행복한 웃음소리가 보스턴까지 들리는 것 같아! 정말 멋진 순간이었겠다. 오늘 그 일을 특별하게 만든 가장 재미있는 장면은 뭐였어?`,
-        pillarUsed: 'socratic' as BigTechPillar,
-        quickReplies: [
-          'We couldn’t stop laughing because it was so silly!',
-          'I learned something brand-new and felt proud!',
-          'Ms. Claire, did anything fun happen in Boston today?',
-        ],
-      },
-      {
-        clipId: 'demo-happy-2',
-        text: `Yay! Look at you glowing, Olivia—you totally just made MY day brighter too! You know what I love about you? You spot happy moments like a real explorer! If we kept a tiny Joy Data Notebook together, how'd we measure what makes a day a ten-out-of-ten day?`,
-        koreanHint: `야호! 올리비아가 신나 하니까 선생님 하루도 환해졌어! 우리가 '행복 데이터 노트'를 만든다면, 올리비아에게 10점 만점 하루를 만드는 비결은 어떻게 측정해 볼 수 있을까?`,
-        pillarUsed: 'evidence' as BigTechPillar,
-        quickReplies: [
-          'Lots of playtime, yummy snacks, and kind friends!',
-          'Trying a creative project or drawing something cool!',
-          'Laughing at least five times in one day!',
-        ],
-      },
-    ];
-    const pick = variations[turnNumber % variations.length];
-    return makeReply({
-      clipId: pick.clipId,
-      text: pick.text,
-      koreanHint: pick.koreanHint,
-      mood: 'cheering',
-      pillarUsed: pick.pillarUsed,
-      newWords: ['cheerful', 'brighter', levelNudge.vocabPool[0]],
-      growthPraise: `Your joyful storytelling lights up our classroom, ${studentEn}! 🌟`,
-      quickReplies: pick.quickReplies,
-    });
-  }
-
-  // 3. Animals & Pets
-  if (/(puppy|dog|cat|kitty|bunny|rabbit|hamster|pet|animal|dragon|unicorn|dolphin|fox|bee)/.test(lower)) {
-    return makeReply({
-      clipId: 'demo-pet',
-      text: `Oh, no way—Olivia, my heart just melted! That's seriously the cutest choice ever, and you'd be the kindest pet caretaker! Let's think from first principles for a sec: what are the three most basic things a happy pet needs every single day, and what fun toy would you design for it?`,
-      koreanHint: `우와, 선생님 마음이 사르르 녹았어! 제1원리로 잠깐 생각해 볼까? 행복한 반려동물에게 매일 꼭 필요한 가장 기본적인 3가지는 뭘까? 또 어떤 장난감을 만들어 주고 싶어?`,
-      mood: 'cheering',
-      pillarUsed: 'first-principles',
-      newWords: ['caretaker', 'habitat', 'gentle'],
-      growthPraise: `Such a warm heart and clever thinking about animals, ${studentEn}! 🐾`,
-      quickReplies: [
-        'Cozy shelter, yummy healthy food, and lots of playtime!',
-        'I would design a tiny puzzle toy that drops treats!',
-        'Wait—how do animals communicate their feelings to us?',
-      ],
-    });
-  }
-
-  // 4. Baking / Food / Kitchen
-  if (/(cake|cookie|strawberry|chocolate|pizza|ice cream|bake|baking|cook|snack|sweet|yummy|cream|oven|food|bread)/.test(lower)) {
-    return makeReply({
-      clipId: 'demo-baking',
-      text: `Mmm, okay, now my stomach's rumbling here in Boston, Olivia! That sounds SO yummy—can I be your official taste-tester? You know what's neat? Baking's actually delicious science and fraction math in disguise! What do you think'd happen if we added extra baking powder to one mini batch?`,
-      koreanHint: `음~ 보스턴에 있는 선생님 배에서도 꼬르륵 소리가 나! 베이킹은 사실 맛있는 과학이자 분수 수학이야. 만약 베이킹파우더를 조금 더 넣으면 식감이 어떻게 변할지 실험해 볼까?`,
-      mood: 'curious',
-      pillarUsed: 'evidence',
-      newWords: ['ingredient', 'texture', 'measure'],
-      growthPraise: `Chef & Scientist ${studentEn} in action! 🧁`,
-      quickReplies: [
-        'We could bake two mini batches and compare which is fluffier!',
-        'Too much baking powder might make it puff up like a volcano!',
-        'Let’s invent a secret rainbow topping with fractions!',
-      ],
-    });
-  }
-
-  // 5. Inventions, Robots, Coding, Algorithms
-  if (/(invent|robot|machine|coding|code|algorithm|sensor|if|then|fly|backpack|app|game|design|prototype|optimize|battery|ai)/.test(lower)) {
-    return makeReply({
-      clipId: 'demo-maker',
-      text: `Whoa, hold everything—Olivia, that sounds like a million-dollar Boston Tech Lab invention! I LOVE how you jumped right into problem-solving like a real maker! Alright, wearing your Chief Inventor hat, what's one smart IF-THEN rule you'd add so your invention stays super safe?`,
-      koreanHint: `우와 잠깐만, 올리비아! 정말 보스턴 테크 연구실에 내놓아도 손색없는 멋진 발명 아이디어야! 이 발명품을 더 똑똑하고 안전하게 지키려면 어떤 IF-THEN 규칙을 넣으면 좋을까?`,
-      mood: 'proud',
-      pillarUsed: 'maker',
-      newWords: levelId === 'grade-7' ? ['algorithm', 'optimization', 'prototype'] : ['invent', 'prototype', 'sensor'],
-      growthPraise: `Future Chief Inventor ${studentEn} strikes again! 🚀`,
-      quickReplies: [
-        'IF it sees an obstacle, THEN it slows down and goes around!',
-        'It could recharge using sunlight on its wings!',
-        'Let’s give my invention a super cool name together!',
-      ],
-    });
-  }
-
-  // 6. Math: Fractions, Symmetry, Fibonacci, Ratios, Speed, Probability, Algebra
-  if (/(fraction|slice|symmetry|mirror|fibonacci|spiral|13|thirteen|ratio|speed|distance|time|double|percent|25|probability|dice|seven|equation|variable|math|number|pattern)/.test(lower)) {
-    return makeReply({
-      clipId: 'demo-math',
-      text: `BOOM! High-five across the ocean, Olivia! Your math brain's on fire today—you didn't just guess, you spotted the exact pattern! Okay, let's level it up: where else in real life—like cooking, music, or games—could we use this exact same rule?`,
-      koreanHint: `짝짝짝! 바다 건너 하이파이브, 올리비아! 단순히 찍지 않고 정확한 수학 규칙을 찾아냈어! 한 단계 더 깊게 생각해 볼까? 이 똑같은 규칙을 우리 일상 속 어디에서 또 발견할 수 있을까?`,
-      mood: 'proud',
-      pillarUsed: turnNumber % 2 === 0 ? 'socratic' : 'evidence',
-      newWords:
-        levelId === 'grade-3-4'
-          ? ['fraction', 'symmetry', 'sequence']
-          : levelId === 'grade-5-6'
-            ? ['ratio', 'proportion', 'variable']
-            : ['probability', 'linear equation', 'pattern'],
-      growthPraise: `Brilliant mathematical reasoning, ${studentEn}! 📐`,
-      quickReplies: [
-        'We can use it when cooking, building, or playing board games!',
-        'Wait—what happens if we change the numbers to be twice as big?',
-        'Can you give me one more tricky math puzzle, Ms. Claire?',
-      ],
-    });
-  }
-
-  // 7. Science: Space, Gravity, Rockets, Ecosystems, Energy, Cells, DNA, Genetics, Climate
-  if (/(space|orbit|gravity|sun|earth|mars|moon|rocket|newton|exhaust|ecosystem|bee|plant|leaf|sunlight|energy|solar|wind|climate|cell|dna|gene|mendel|dominant|recessive|mutation|science|planet|volcano)/.test(lower)) {
-    return makeReply({
-      clipId: 'demo-science',
-      text: `Ooh, I literally just got goosebumps, Olivia—you're thinking like a real scientist! That connection's spot-on! Let's zoom in like a Boston lab team: what do you predict'd happen if just one piece of that system suddenly changed?`,
-      koreanHint: `우와, 진짜 과학자처럼 생각해서 선생님이 깜짝 놀랐어! 만약 이 시스템의 부품 하나가 갑자기 달라지면 어떤 일이 벌어질지 예측해 볼까?`,
-      mood: 'curious',
-      pillarUsed: turnNumber % 2 === 0 ? 'first-principles' : 'evidence',
-      newWords:
-        levelId === 'grade-3-4'
-          ? ['ecosystem', 'hypothesis', 'energy']
-          : levelId === 'grade-5-6'
-            ? ['gravity', 'variable', 'renewable']
-            : ['orbital mechanics', 'empirical evidence', 'dominant'],
-      growthPraise: `Super sharp scientific thinking, ${studentEn}! 🔬`,
-      quickReplies: [
-        'The whole balance would shift, so it would need to adapt!',
-        'I want to test that with a quick mental experiment!',
-        'What is the coolest real-world fact about this, Ms. Claire?',
-      ],
-    });
-  }
-
-  // 8. Art, Stories, Music, Slime, Lego, Drawing
-  if (/(draw|paint|art|story|book|music|song|piano|sing|slime|lego|magic|rainbow|princess|fairy|character)/.test(lower)) {
-    return makeReply({
-      clipId: 'demo-art',
-      text: `Ooh, my creative heart's totally dancing right now, Olivia! I can already picture how colorful and magical your idea looks! You know what's cool? Even artists and musicians use hidden patterns and rhythm. Tell me about the main character or coolest color you picked—why'd you go with that one?`,
-      koreanHint: `우와, 선생님의 예술가 마음도 두근거려! 올리비아의 아이디어가 얼마나 알록달록하고 멋질지 벌써 상상이 돼! 작품 속 주인공이나 가장 멋진 색깔은 왜 그걸로 골랐어?`,
-      mood: 'cheering',
-      pillarUsed: 'maker',
-      newWords: ['imagination', 'palette', 'character'],
-      growthPraise: `Your imagination has zero limits, ${studentEn}! 🎨`,
-      quickReplies: [
-        'My character is brave, funny, and loves solving mysteries!',
-        'I love mixing pastel pink, sky blue, and sparkly gold!',
-        'Let’s take turns adding one sentence to our story!',
-      ],
-    });
-  }
-
-  // 9. Olivia asks Ms. Claire a personal or curiosity question!
-  if (askedQuestion) {
-    return makeReply({
-      clipId: 'demo-question',
-      text: `Ooh, WHAT a great question, Olivia! You know what? Asking curious questions is literally the #1 superpower of the world's coolest scientists and inventors! Before I tell you my guess, what's YOUR best hypothesis—why do you think it works that way?`,
-      koreanHint: `우와, 정말 멋진 질문이야 올리비아! 호기심 가득한 질문을 던지는 게 세상에서 가장 위대한 과학자들의 1등 초능력이래. 선생님이 말하기 전에, 올리비아의 멋진 가설(추측)을 먼저 들려줄래?`,
-      mood: 'curious',
-      pillarUsed: 'socratic',
-      newWords: ['curiosity', 'hypothesis', 'clue'],
-      growthPraise: `Bonus stars for asking an awesome question, ${studentEn}! ❓✨`,
-      quickReplies: [
-        'My hypothesis is that everything follows a hidden pattern!',
-        'Hmm, maybe we can break it into smaller pieces first!',
-        'Tell me your Boston teacher clue, Ms. Claire!',
-      ],
-    });
-  }
-
-  // 10. Rich anti-repetition contextual fallback mirroring Olivia's exact topic shift
-  const shortQuote =
-    cleanInput.length > 36 ? `${cleanInput.slice(0, 36).trim()}...` : cleanInput;
-  const generalVariants = [
+  // 6 completely distinct, fresh Tiki-Taka conversational reactions mirroring Olivia's exact spoken words!
+  const dynamicVariants = [
     {
-      clipId: 'demo-general-1',
-      text: `Haha, wait—"${shortQuote}"?! I love how you jumped to something totally fun, Olivia! Tell me more about that—what's the coolest or funniest part about it?`,
-      koreanHint: `하하 잠깐만, "${shortQuote}" 이야기 너무 재미있다! 갑자기 떠오른 새 주제도 완전 환영이야—그중에서 제일 멋지거나 웃긴 부분이 뭐야?`,
+      text: `Haha, wait a sec—"${subject}"?! Tell me everything, ${studentEn}! How did that even start, and what made it so memorable?`,
+      koreanHint: `하하 잠깐만, "${subject}"라고?! 처음부터 자세히 들려줘! 어떻게 시작된 일이고 뭐가 제일 기억에 남아?`,
+      mood: 'cheering' as TeacherMood,
     },
     {
-      clipId: 'demo-general-2',
-      text: `Whoa, plot twist, Olivia! I wasn't expecting "${shortQuote}" and I'm SO here for it! If that suddenly came to life right next to you right now, what's the very first thing you'd do?`,
-      koreanHint: `우와 반전이야 올리비아! "${shortQuote}" 이야기로 넘어오다니 완전 신난다! 그게 지금 당장 네 옆에 살아 움직인다면 제일 먼저 뭐 해보고 싶어?`,
+      text: `Whoa, plot twist, ${studentEn}! I did NOT expect "${subject}" and I'm totally fascinated! What happened right after that?`,
+      koreanHint: `우와 반전이야, 올리비아! "${subject}" 이야기로 넘어올 줄 몰랐는데 완전 흥미진진해! 그다음엔 어떤 일이 벌어졌어?`,
+      mood: 'curious' as TeacherMood,
+    },
+    {
+      text: `Ooh, hold everything—"${subject}" sounds way too fun, ${studentEn}! If you could invite one friend or cartoon character to join you for that, who'd you pick?`,
+      koreanHint: `잠깐 멈춰 봐—"${subject}" 너무 재미있잖아! 거기에 친구나 만화 캐릭터 딱 한 명을 초대한다면 누굴 부를래?`,
+      mood: 'cheering' as TeacherMood,
+    },
+    {
+      text: `Seriously?! You always come up with the coolest stuff, ${studentEn}! Thinking about "${subject}", what's the #1 funniest or craziest detail about it?`,
+      koreanHint: `정말?! 올리비아는 매번 제일 재미있는 이야기를 가져와! "${subject}"에서 가장 웃기거나 신기한 포인트가 뭐야?`,
+      mood: 'proud' as TeacherMood,
+    },
+    {
+      text: `Wait—let me picture "${subject}" in my head right now, ${studentEn}! If we turned that into a mini adventure together, what's the very first thing we'd do?`,
+      koreanHint: `잠깐, 지금 머릿속으로 "${subject}"를 그려보고 있어! 이걸 우리 둘만의 미니 모험으로 만든다면 제일 먼저 뭐부터 해볼까?`,
+      mood: 'curious' as TeacherMood,
+    },
+    {
+      text: `No way! I'm grinning ear to ear hearing about "${subject}", ${studentEn}! What makes you like—or wonder about—that so much today?`,
+      koreanHint: `설마! "${subject}" 이야기 들으면서 선생님이 활짝 웃고 있어! 오늘 왜 그게 그렇게 좋거나 궁금해졌는지 들려줄래?`,
+      mood: 'listening' as TeacherMood,
     },
   ];
-  const chosenGeneral = generalVariants[turnNumber % generalVariants.length];
 
+  const chosen = pickNonRepeating(dynamicVariants);
   return makeReply({
-    clipId: chosenGeneral.clipId,
-    text: chosenGeneral.text,
-    koreanHint: chosenGeneral.koreanHint,
-    mood: turnNumber % 2 === 0 ? 'cheering' : 'curious',
+    text: chosen.text,
+    koreanHint: chosen.koreanHint,
+    mood: chosen.mood,
     pillarUsed: rotatingPillar,
-    newWords: activeTopic.keyVocab?.slice(0, 2).length
-      ? [...activeTopic.keyVocab.slice(0, 2), levelNudge.vocabPool[turnNumber % levelNudge.vocabPool.length]]
-      : levelNudge.vocabPool.slice(0, 3),
-    growthPraise: `Love how your imagination bounces to fun new ideas, ${studentEn}! ✨`,
+    newWords: levelNudge.vocabPool.slice(0, 3),
+    growthPraise: `Awesome Tiki-Taka storytelling, ${studentEn}! ✨`,
     quickReplies: [
-      'Let me tell you the funniest part!',
-      'Wait—what if something crazy happened next?',
-      'Ms. Claire, do you like that too?',
+      'Let me tell you what happened next!',
+      'Wait—what if something super funny happened?',
+      'Ms. Claire, what would YOU do?',
     ],
+    detectedTopic: subject.length >= 3 ? `✨ ${subject.slice(0, 24)}` : undefined,
   });
 }
 
 // Build strictly alternating Gemini contents starting with 'user' (prevents duplicate-user-turn bugs!)
-function buildGeminiContents(
+export function buildGeminiContents(
   history: ChatMessage[],
   latestUserText: string,
 ): Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> {
@@ -716,6 +707,10 @@ async function callGeminiAPI(
         break;
       }
       lastStatus = attempt.status;
+      if (attempt.status === 429) {
+        await new Promise((r) => window.setTimeout(r, 700));
+        continue;
+      }
       if (attempt.status === 401 || attempt.status === 403) {
         break;
       }
@@ -841,13 +836,27 @@ export async function generateClaireReply(
   params: GenerateClaireReplyParams,
 ): Promise<TeacherReplyResult> {
   const demoFallback = generateSmartDemoReply(params);
-  const { provider } = params.settings;
 
-  if (provider === 'demo') {
-    // Tiny natural conversational pause so Ms. Claire feels thoughtfully present
-    await new Promise((resolve) => setTimeout(resolve, 420));
+  // HARNESS INVARIANT #5: Never trap a user in Demo Mode if they already entered a Gemini or OpenAI API key!
+  let effectiveProvider = params.settings.provider;
+  if (effectiveProvider === 'demo') {
+    if (params.settings.geminiApiKey.trim()) {
+      effectiveProvider = 'gemini';
+    } else if (params.settings.openaiApiKey.trim()) {
+      effectiveProvider = 'openai';
+    }
+  }
+
+  if (effectiveProvider === 'demo') {
+    await new Promise((resolve) => setTimeout(resolve, 350));
     return demoFallback;
   }
+
+  // Pass recent teacher openings so the LLM NEVER repeats the same catchphrase across turns
+  const recentTeacherOpenings = params.history
+    .filter((m) => m.role === 'teacher')
+    .slice(-3)
+    .map((m) => m.text.split(/\s+/).slice(0, 4).join(' '));
 
   const systemPrompt = buildClaireSystemPrompt({
     levelId: params.levelId,
@@ -855,20 +864,22 @@ export async function generateClaireReply(
     activeTopic: params.activeTopic,
     settings: params.settings,
     progress: params.progress,
+    recentTeacherOpenings,
+    latestUserText: params.userText,
   });
 
   try {
-    if (provider === 'gemini') {
+    if (effectiveProvider === 'gemini') {
       return await callGeminiAPI(params, systemPrompt, demoFallback);
     }
-    if (provider === 'openai') {
+    if (effectiveProvider === 'openai') {
       return await callOpenAIAPI(params, systemPrompt, demoFallback);
     }
     return demoFallback;
   } catch {
     return {
       ...demoFallback,
-      koreanHint: `${demoFallback.koreanHint} (안내: 지금은 API 연결 대신 무료 스마트 체험 모드로 자연스럽게 수업을 이어가고 있어요. 부모님 설정 탭에서 API 키를 확인해 주세요!)`,
+      koreanHint: `${demoFallback.koreanHint} (일시적 연결 지연으로 스마트 응답을 드렸어요 — 다음 말은 다시 실시간 AI로 이어집니다!)`,
     };
   }
 }

@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173",
-    "build": "tsc -b && vite build",
+    "test:harness": "node scripts/test_tiki_taka_harness.mjs",
+    "build": "npm run test:harness && tsc -b && vite build",
     "preview": "vite preview --port 4173"
   },
   "dependencies": {

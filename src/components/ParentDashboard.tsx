@@ -167,6 +167,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   const [selectedSetupTopicId, setSelectedSetupTopicId] = useState(activeTopicId);
   const [customSetupTopic, setCustomSetupTopic] = useState('');
   const [copiedShareLink, setCopiedShareLink] = useState(false);
+  const [includeKeyInPhoneLink, setIncludeKeyInPhoneLink] = useState(false);
   const [videoGenBusy, setVideoGenBusy] = useState<AvatarVideoState | null>(null);
   const [videoGenMsg, setVideoGenMsg] = useState<string | null>(null);
 
@@ -346,6 +347,18 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                 className="h-4 w-4 rounded accent-coral-500 cursor-pointer"
               />
             </label>
+
+            {settings.geminiApiKey.trim() && (
+              <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-sage-700 bg-sage-50 rounded-xl px-2.5 py-2 border border-sage-200 cursor-pointer">
+                <span>🔑 링크 복사 시 내 Gemini API 키도 내 휴대폰으로 함께 옮기기 (타인 공유 금지)</span>
+                <input
+                  type="checkbox"
+                  checked={includeKeyInPhoneLink}
+                  onChange={(e) => setIncludeKeyInPhoneLink(e.target.checked)}
+                  className="h-4 w-4 rounded accent-sage-500 cursor-pointer shrink-0"
+                />
+              </label>
+            )}
           </div>
         </div>
 
@@ -380,7 +393,11 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
               } else {
                 params.set('topic', selectedSetupTopicId);
               }
-              const shareUrl = `${baseUrl}?${params.toString()}`;
+              let shareUrl = `${baseUrl}?${params.toString()}`;
+              if (includeKeyInPhoneLink && settings.geminiApiKey.trim()) {
+                // URL #hash fragment stays 100% client-side (never sent to servers) and is immediately wiped after import
+                shareUrl += `#gk=${encodeURIComponent(settings.geminiApiKey.trim())}`;
+              }
               void navigator.clipboard?.writeText(shareUrl);
               setCopiedShareLink(true);
               window.setTimeout(() => setCopiedShareLink(false), 3500);
@@ -626,7 +643,15 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                     id="gemini-api-key"
                     type={showGeminiKey ? 'text' : 'password'}
                     value={settings.geminiApiKey}
-                    onChange={(e) => updateField('geminiApiKey', e.target.value.trim())}
+                    onChange={(e) => {
+                      const val = e.target.value.trim();
+                      onUpdateSettings({
+                        ...settings,
+                        geminiApiKey: val,
+                        provider: val ? 'gemini' : settings.provider,
+                        ttsMode: val ? 'auto' : settings.ttsMode,
+                      });
+                    }}
                     placeholder="AIza... 로 시작하는 Gemini API 키를 붙여넣어 주세요"
                     className="w-full rounded-2xl bg-white border border-slate-200 focus:border-coral-400 focus:ring-2 focus:ring-coral-100 px-4 py-3 pr-12 text-sm text-slate-800 outline-none transition"
                     autoComplete="off"

@@ -147,10 +147,29 @@ export default function App() {
   const currentDayTheme = DAILY_THEMES[dayThemeId];
   const costSummary = useMemo(() => estimateMonthlyCostKRW(usage), [usage]);
 
-  // Parse Parent Phone -> iPad handoff URL params (?mode=call&topic=...&custom=...&level=...&speed=...)
+  // Parse Parent Phone -> Galaxy/iPad handoff URL params (?mode=call&topic=...) & client-only #gk= hash key transfer
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
+    const hash = window.location.hash || '';
+    const hashParams = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
+    const importedGeminiKey = hashParams.get('gk')?.trim();
+
+    if (importedGeminiKey) {
+      setSettings((prev) => {
+        const next: AppSettings = {
+          ...prev,
+          provider: 'gemini',
+          geminiApiKey: importedGeminiKey,
+          ttsMode: 'auto',
+        };
+        saveSettings(next);
+        return next;
+      });
+      // Immediately wipe the #gk= fragment from the URL bar for safety!
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
+
     const modeParam = params.get('mode');
     const levelParam = params.get('level') as CurriculumLevelId | null;
     const topicParam = params.get('topic');
