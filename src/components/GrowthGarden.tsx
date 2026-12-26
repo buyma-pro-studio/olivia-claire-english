@@ -29,6 +29,11 @@ const WORD_BADGE_COLORS = [
 ];
 
 const CATEGORY_META: Record<TopicCategory, { label: string; emoji: string; pill: string }> = {
+  imagination: {
+    label: '상상·만화·책',
+    emoji: '🦄',
+    pill: 'bg-coral-50 text-coral-600 border-coral-200',
+  },
   math: {
     label: 'Math',
     emoji: '🧮',

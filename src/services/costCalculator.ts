@@ -21,12 +21,12 @@ export interface CostPreset {
 
 // Conservative exchange rate so parents never get surprised (1 USD ≈ 1,400 KRW)
 const KRW_PER_USD = 1400;
-const MONTHLY_BUDGET_KRW = 10000;
+const MONTHLY_BUDGET_KRW = 20000;
 
 // Official standard API list rates (USD per 1M tokens / chars)
-// Gemini 2.5 Flash: ~$0.15/1M input, ~$0.60/1M output (free tier on Google AI Studio often makes real cost ₩0!)
-const GEMINI_INPUT_USD_PER_M = 0.15;
-const GEMINI_OUTPUT_USD_PER_M = 0.6;
+// Gemini 3.8 Flash / 3.5 Flash-Lite: Free tier ₩0, Paid ~$0.25/1M input, ~$1.50/1M output
+const GEMINI_INPUT_USD_PER_M = 0.25;
+const GEMINI_OUTPUT_USD_PER_M = 1.5;
 
 // OpenAI gpt-4o-mini: $0.15/1M input, $0.60/1M output
 const OPENAI_INPUT_USD_PER_M = 0.15;
@@ -40,33 +40,26 @@ const OPENAI_TTS_USD_PER_M_CHARS = 15.0;
 
 export const COST_PRESETS: CostPreset[] = [
   {
-    id: 'demo',
-    name: '무료 체험 + 보스턴 네이티브 회화 스튜디오 (30종)',
-    monthlyKRW: '₩0 / 월',
-    voiceQuality: '미국 동부 네이티브 Emma Neural 자연 회화 속도 (무료)',
-    bestFor: 'API 키 없이 17개 주제 + 모든 데모 답변을 네이티브 회화 속도로 체험',
-  },
-  {
     id: 'gemini-native-tts',
-    name: 'Gemini 3.5 Flash-Lite + Gemini 3.8 Flash 연기형 보스턴 보이스',
-    monthlyKRW: '₩0 ~ ₩3,500 / 월',
-    voiceQuality: 'Gemini 3.8 Flash TTS + 전용 보스턴 Voice Design (호흡·웃음 연기)',
-    bestFor: '강력 추천! 자유 대화·아이패드·갤럭시에서도 진짜 사람 같은 보스턴 네이티브 억양',
+    name: 'Gemini 3.8 Flash 자유대화 + 보스턴 연기형 네이티브 보이스',
+    monthlyKRW: '₩0 ~ ₩8,500 / 월',
+    voiceQuality: '최상급! 치이카와·만화·책 자유대화 + 호흡·웃음·네이티브 속도 (150~185 WPM)',
+    bestFor: '강력 추천! 승인 예산(월 2만원)의 절반 이하로 진짜 원어민 영상통화급 대화',
     recommended: true,
-  },
-  {
-    id: 'openai-browser',
-    name: 'OpenAI gpt-4o-mini + 기기 원어민 음성',
-    monthlyKRW: '약 ₩1,800 / 월',
-    voiceQuality: '미국 여성 원어민 음성 (무료 기기 내장)',
-    bestFor: '이미 OpenAI API 키가 있는 부모님께 추천',
   },
   {
     id: 'openai-coral',
     name: 'OpenAI gpt-4o-mini + Coral 보스턴 네이티브 AI 음성',
-    monthlyKRW: '약 ₩6,500 / 월',
-    voiceQuality: 'OpenAI gpt-4o-mini-tts Coral (보스턴 교사 억양 지시 적용)',
-    bestFor: '월 1만 원 예산 안에서 OpenAI 최신 감정 표현 원어민 발음을 원할 때',
+    monthlyKRW: '약 ₩7,000 ~ ₩12,000 / 월',
+    voiceQuality: 'OpenAI gpt-4o-mini-tts Coral (보스턴 교사 억양 + 자연 회화 속도)',
+    bestFor: '이미 OpenAI API 키가 있고 월 2만원 안에서 자유 대화를 원할 때',
+  },
+  {
+    id: 'demo',
+    name: '무료 체험 모드 (36종 보스턴 네이티브 스튜디오)',
+    monthlyKRW: '₩0 / 월',
+    voiceQuality: 'Emma Neural 보스턴 회화 스튜디오 (체험용 고정 시나리오)',
+    bestFor: 'API 키 발급 전 화상통화·표정·입모양 인터페이스 미리 체험용',
   },
 ];
 
@@ -103,15 +96,15 @@ export function estimateMonthlyCostKRW(usage: UsageStats): CostSummary {
     Math.round((Math.max(totalKRW, projectedMonthlyKRW) / MONTHLY_BUDGET_KRW) * 100),
   );
 
-  let statusLabel = '무료 체험 중 · ₩0 안심 사용';
-  if (totalKRW > 0 && projectedMonthlyKRW <= 3000) {
-    statusLabel = '초저비용 안전 구간 (커피 반 잔 미만!)';
-  } else if (projectedMonthlyKRW > 3000 && projectedMonthlyKRW <= 8000) {
-    statusLabel = '월 1만 원 예산 안전권 유지 중';
-  } else if (projectedMonthlyKRW > 8000 && projectedMonthlyKRW <= MONTHLY_BUDGET_KRW) {
-    statusLabel = '예산 상한 근접 (브라우저 음성 전환 시 절약 가능)';
+  let statusLabel = '무료 체험/무료 구간 · ₩0 안심 사용';
+  if (totalKRW > 0 && projectedMonthlyKRW <= 8000) {
+    statusLabel = '월 2만 원 승인 예산 내 초안정 구간 (50% 미만!)';
+  } else if (projectedMonthlyKRW > 8000 && projectedMonthlyKRW <= 16000) {
+    statusLabel = '월 2만 원 승인 예산 안전권 유지 중';
+  } else if (projectedMonthlyKRW > 16000 && projectedMonthlyKRW <= MONTHLY_BUDGET_KRW) {
+    statusLabel = '월 2만 원 상한 근접';
   } else if (projectedMonthlyKRW > MONTHLY_BUDGET_KRW) {
-    statusLabel = '월 1만 원 초과 예상 · Gemini + 브라우저 음성 추천';
+    statusLabel = '월 2만 원 초과 예상 · Gemini Flash-Lite 전환 권장';
   }
 
   return {

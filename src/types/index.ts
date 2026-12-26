@@ -4,7 +4,7 @@ export type BigTechPillar = 'socratic' | 'first-principles' | 'maker' | 'evidenc
 
 export type DayThemeId = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'weekend';
 
-export type TopicCategory = 'math' | 'science' | 'olivia-pick';
+export type TopicCategory = 'imagination' | 'olivia-pick' | 'math' | 'science';
 
 export type TeacherMood = 'waving' | 'cheering' | 'curious' | 'proud' | 'listening' | 'thinking';
 
@@ -12,7 +12,7 @@ export type AIProvider = 'demo' | 'gemini' | 'openai';
 
 export type TTSMode = 'auto' | 'gemini-tts' | 'openai-tts' | 'browser';
 
-export type AppTab = 'classroom' | 'garden' | 'parent';
+export type AppTab = 'call' | 'classroom' | 'garden' | 'parent';
 
 export interface CurriculumLevel {
   id: CurriculumLevelId;
@@ -92,6 +92,10 @@ export interface AppSettings {
   ttsMode: TTSMode;
   selectedVoiceURI: string;
   autoSpeak: boolean;
+  handsFreeMode: boolean;
+  showLiveSubtitles: boolean;
+  nativeSpeedPreset: 'natural' | 'fast-native';
+  monthlyBudgetKRW: number;
   showKoreanHint: boolean;
   showPronunciationTips: boolean;
   studentNameKr: string;

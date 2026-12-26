@@ -2,6 +2,130 @@ import type { TopicCard } from '../types';
 
 export const TOPIC_CARDS: TopicCard[] = [
   // ==========================================
+  // Olivia's Imagination World: Chiikawa, Comics, Books & Roleplay (6 NEW topics!)
+  // ==========================================
+  {
+    id: 'olivia-chiikawa',
+    title: 'Chiikawa & Friends Adventure',
+    koreanTitle: '치이카와 · 하치와레 · 우사기 상상 수다',
+    emoji: '🐹',
+    category: 'imagination',
+    levelId: 'all',
+    starterGreeting:
+      "Oh my gosh, Olivia, wait—did you just bring Chiikawa into our Boston classroom?! I LOVE Chiikawa, Hachiware, and wild little Usagi! Okay, imagine this: if Chiikawa and Usagi suddenly popped out of your backpack right here in Boston, what's the very first crazy thing they'd do?",
+    koreanHint:
+      '우와 올리비아, 우리 보스턴 교실에 치이카와를 데려왔어?! 치이카와, 하치와레, 장난꾸러기 우사기 너무 귀엽잖아! 만약 가방 속에서 치이카와랑 우사기가 뿅 튀어나오면 제일 먼저 무슨 엉뚱한 일을 벌일까?',
+    oliviaQuickReplies: [
+      'Usagi would scream Yaha and run straight for giant snacks!',
+      'Hachiware would cheer up Chiikawa and make friends with everyone!',
+      'Wait—which Chiikawa character is your favorite, Ms. Claire?',
+    ],
+    keyVocab: ['adorable', 'adventure', 'mischievous', 'sidekick'],
+    pillarFocus: 'maker',
+    funFact: 'Chiikawa’s name comes from Japanese words meaning "something small and cute"!',
+  },
+  {
+    id: 'olivia-comics-manga',
+    title: 'My Favorite Comics & Cartoons',
+    koreanTitle: '내가 좋아하는 만화 · 웹툰 · 캐릭터 이야기',
+    emoji: '💬',
+    category: 'imagination',
+    levelId: 'all',
+    starterGreeting:
+      "Hey Olivia! I've been dying to hear what comic or cartoon you're totally into right now! You always notice the funniest details in every episode. Tell me—which comic character would you totally want as your real-life best friend, and what superpower'd you two share?",
+    koreanHint:
+      '안녕 올리비아! 요즘 푹 빠진 만화나 웹툰 이야기 너무 궁금해! 어떤 만화 캐릭터를 현실 베스트 프렌드로 삼고 싶고, 둘이 어떤 초능력을 나누고 싶어?',
+    oliviaQuickReplies: [
+      'I love funny comics where cute characters go on secret missions!',
+      'Let’s invent our own comic hero with a magic sketchbook!',
+      'Wait, can I tell you about a super funny scene I saw?',
+    ],
+    keyVocab: ['episode', 'plot twist', 'heroine', 'speech bubble'],
+    pillarFocus: 'socratic',
+    funFact: 'Drawing comics uses both art and engineering—storyboard artists plan every scene like a blueprint!',
+  },
+  {
+    id: 'olivia-favorite-books',
+    title: 'Book Club: Stories I Read!',
+    koreanTitle: '내가 읽은 책 · 동화책 뒷이야기 만들기',
+    emoji: '📖',
+    category: 'imagination',
+    levelId: 'all',
+    starterGreeting:
+      "Welcome to our cozy Boston Book Club, Olivia! I brought my cup of tea and I'm all ears—what's a really awesome book or story you read lately? Even better: if you got to rewrite the ending or add a secret chapter, what'd happen next?",
+    koreanHint:
+      '보스턴 북클럽에 온 걸 환영해, 올리비아! 최근에 재미있게 읽은 책이나 동화가 뭐야? 만약 올리비아가 결말을 바꾸거나 비밀 챕터를 추가한다면 어떤 일이 벌어질까?',
+    oliviaQuickReplies: [
+      'I read a magical adventure book and loved the brave main character!',
+      'I’d add a secret hidden door that leads to a flying island!',
+      'Ms. Claire, let’s make up a sequel chapter together right now!',
+    ],
+    keyVocab: ['chapter', 'sequel', 'mysterious', 'imagination'],
+    pillarFocus: 'socratic',
+    funFact: 'Reading imaginative stories lights up the exact same brain areas as actually living the adventure!',
+  },
+  {
+    id: 'olivia-magic-world',
+    title: 'Secret Magic Kingdom',
+    koreanTitle: '올리비아만의 비밀 마법 왕국 만들기',
+    emoji: '🦄',
+    category: 'imagination',
+    levelId: 'all',
+    starterGreeting:
+      "Psst, Olivia—imagine we just unlocked a glowing golden door to a brand-new Magic Kingdom that ONLY you get to design! What's the name of your kingdom, who lives there, and what's the #1 fun rule everyone has to follow?",
+    koreanHint:
+      '쉿 올리비아! 오직 올리비아만 디자인할 수 있는 반짝이는 비밀 마법 왕국 문이 열렸대! 왕국 이름은 뭐로 짓고, 누가 살고, 모두가 지켜야 할 제일 재미있는 규칙 1번은 뭘까?',
+    oliviaQuickReplies: [
+      'It’s Cloudberry Kingdom where tiny flying bunnies deliver candy!',
+      'Rule number one: every kid gets a pet mini-dragon on their birthday!',
+      'What happens if someone accidentally casts a silly upside-down spell?',
+    ],
+    keyVocab: ['kingdom', 'enchanted', 'creature', 'portal'],
+    pillarFocus: 'first-principles',
+    funFact: 'World-building in fantasy stories works just like designing a real city—you need rules that fit together!',
+  },
+  {
+    id: 'olivia-roleplay-cafe',
+    title: "Roleplay: Olivia's Cute Cafe",
+    koreanTitle: '역할놀이: 올리비아의 마법 디저트 카페',
+    emoji: '🍓',
+    category: 'imagination',
+    levelId: 'all',
+    starterGreeting:
+      "Ding-a-ling! Hi there, Chef Olivia! I just walked into your famous cute cafe all the way from Boston, and it smells AMAZING in here! What's your #1 special magical dessert on today's menu—and how much does it cost?",
+    koreanHint:
+      '딸랑~ 안녕하세요 셰프 올리비아! 보스턴에서 소문난 올리비아 카페에 놀러 왔어요! 오늘의 1등 마법 디저트 메뉴는 뭐고, 가격은 얼마인가요?',
+    oliviaQuickReplies: [
+      'Welcome! Today’s special is a sparkling strawberry cloud parfait!',
+      'It costs three golden stars, and it makes you giggle when you eat it!',
+      'Would you like a cute Chiikawa latte art on top, Ms. Claire?',
+    ],
+    keyVocab: ['menu', 'specialty', 'sparkling', 'customer'],
+    pillarFocus: 'maker',
+    funFact: 'Pretend roleplay in English is one of the fastest ways kids build real native fluency!',
+  },
+  {
+    id: 'olivia-free-chat',
+    title: 'Anything Goes! Free Talk',
+    koreanTitle: '완전 자유 주제! 뭐든지 수다방',
+    emoji: '🎙️',
+    category: 'imagination',
+    levelId: 'all',
+    starterGreeting:
+      "Hey Olivia! Zero rules today—you're totally the boss of our chat! Whether it's Chiikawa, a funny dream you had last night, a book you loved, or something wild you just thought of—hit me! What's on your mind right now?",
+    koreanHint:
+      '안녕 올리비아! 오늘은 규칙 없이 올리비아가 완전히 대장이야! 치이카와든, 어젯밤 꿈이든, 읽은 책이든 지금 머릿속에 떠오르는 아무 이야기나 들려줘!',
+    oliviaQuickReplies: [
+      'Can I tell you about a super wild dream I had?',
+      'Let’s talk about my favorite cute characters and stickers!',
+      'Ms. Claire, ask me a super fun Would-You-Rather question!',
+    ],
+    keyVocab: ['spontaneous', 'wild', 'hilarious', 'wonder'],
+    pillarFocus: 'socratic',
+    funFact: 'Free-flowing conversation builds real native listening reflexes faster than memorizing any word list!',
+  },
+
+  // ==========================================
   // Olivia's Free-Choice Picks (5 topics, levelId: 'all')
   // Written in natural, lively spoken Boston/East Coast conversational cadence
   // ==========================================

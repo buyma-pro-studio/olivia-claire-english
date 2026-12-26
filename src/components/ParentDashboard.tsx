@@ -40,6 +40,9 @@ export interface ParentDashboardProps {
   currentLevelId: CurriculumLevelId;
   onChangeLevel: (id: CurriculumLevelId) => void;
   availableVoices: SpeechSynthesisVoice[];
+  topics: import('../types').TopicCard[];
+  activeTopicId: string;
+  onStartKidVideoCall: (topicOrCustom: import('../types').TopicCard | string) => void;
   onTestVoice: () => void;
   onDesignBostonVoice?: () => Promise<{ voiceId: string; playedPreview: boolean; error?: string }>;
   onResetProgress: () => void;
@@ -139,6 +142,9 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   currentLevelId,
   onChangeLevel,
   availableVoices,
+  topics,
+  activeTopicId,
+  onStartKidVideoCall,
   onTestVoice,
   onDesignBostonVoice,
   onResetProgress,
@@ -150,6 +156,9 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   const [confirmReset, setConfirmReset] = useState(false);
   const [designingVoice, setDesigningVoice] = useState(false);
   const [voiceDesignMsg, setVoiceDesignMsg] = useState<string | null>(null);
+  const [selectedSetupTopicId, setSelectedSetupTopicId] = useState(activeTopicId);
+  const [customSetupTopic, setCustomSetupTopic] = useState('');
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
 
   const sortedVoices = useMemo(() => {
     const usVoices = availableVoices.filter((v) => v.lang.toLowerCase().startsWith('en-us'));
@@ -215,6 +224,161 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
               <div className="text-[10px] font-bold text-slate-400">익힌 단어</div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* SECTION 0: Parent Phone 10-Second Setup -> Olivia Face-to-Face Call Handoff */}
+      <section className="rounded-[2rem] bg-gradient-to-br from-coral-50 via-sunbeam-50/70 to-white border-2 border-coral-200 p-6 sm:p-7 shadow-soft space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-coral-500 text-white px-3 py-1 text-xs font-extrabold shadow-sm mb-2">
+              📱 부모님 핸드폰 10초 수업 세팅 → 올리비아 화상통화
+            </span>
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-800">
+              오늘 지안이가 선생님 얼굴 보며 대화할 주제 세팅하기
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 mt-1">
+              치이카와·만화·읽은 책 등 오늘의 주제를 고르거나 직접 적은 뒤, 바로 화상통화를 열거나 아이패드로 링크를 보내세요!
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Quick Topic Picker or Custom Input */}
+          <div className="space-y-2.5 bg-white/95 rounded-2xl p-4 border border-coral-100">
+            <label className="block text-xs font-extrabold text-slate-700">
+              1️⃣ 오늘의 대화 주제 선택 (또는 자유 주제 직접 입력)
+            </label>
+            <select
+              value={selectedSetupTopicId}
+              onChange={(e) => {
+                setSelectedSetupTopicId(e.target.value);
+                setCustomSetupTopic('');
+              }}
+              className="w-full rounded-xl bg-cream border border-orange-200 px-3 py-2.5 text-sm font-bold text-slate-800 outline-none focus:border-coral-400"
+            >
+              <optgroup label="🦄 상상력 · 치이카와 · 만화 · 책 · 역할놀이">
+                {topics
+                  .filter((t) => t.category === 'imagination')
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.emoji} {t.koreanTitle} ({t.title})
+                    </option>
+                  ))}
+              </optgroup>
+              <optgroup label="🌟 올리비아 일상 수다">
+                {topics
+                  .filter((t) => t.category === 'olivia-pick')
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.emoji} {t.koreanTitle}
+                    </option>
+                  ))}
+              </optgroup>
+              <optgroup label="🔢 미국 현지 수학 / 🔬 과학">
+                {topics
+                  .filter((t) => t.category === 'math' || t.category === 'science')
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.emoji} [{t.levelId}] {t.koreanTitle}
+                    </option>
+                  ))}
+              </optgroup>
+            </select>
+
+            <input
+              type="text"
+              value={customSetupTopic}
+              onChange={(e) => setCustomSetupTopic(e.target.value)}
+              placeholder="직접 입력 (예: 치이카와 우사기 모험, 오늘 읽은 마법 책...)"
+              className="w-full rounded-xl bg-white border border-coral-200 px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-coral-400 focus:ring-2 focus:ring-coral-100"
+            />
+          </div>
+
+          {/* Native Speed & Hands-Free Call Settings */}
+          <div className="space-y-3 bg-white/95 rounded-2xl p-4 border border-coral-100">
+            <div className="text-xs font-extrabold text-slate-700">
+              2️⃣ 원어민 말하기 속도 &amp; 자동 이어말하기
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => updateField('nativeSpeedPreset', 'natural')}
+                className={`p-2.5 rounded-xl border text-left transition ${
+                  settings.nativeSpeedPreset === 'natural'
+                    ? 'bg-coral-50 border-coral-400 text-coral-700 shadow-sm'
+                    : 'bg-cream border-slate-200 text-slate-600'
+                }`}
+              >
+                <div className="text-xs font-extrabold">🇺🇸 자연 원어민 속도</div>
+                <div className="text-[10.5px] opacity-80">145~165 WPM (추천)</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => updateField('nativeSpeedPreset', 'fast-native')}
+                className={`p-2.5 rounded-xl border text-left transition ${
+                  settings.nativeSpeedPreset === 'fast-native'
+                    ? 'bg-coral-50 border-coral-400 text-coral-700 shadow-sm'
+                    : 'bg-cream border-slate-200 text-slate-600'
+                }`}
+              >
+                <div className="text-xs font-extrabold">⚡ 빠른 보스턴 네이티브</div>
+                <div className="text-[10.5px] opacity-80">165~185 WPM (현지 실전)</div>
+              </button>
+            </div>
+
+            <label className="flex items-center justify-between gap-2 text-xs font-bold text-slate-700 cursor-pointer pt-1">
+              <span>🎙️ 선생님 말씀 끝나면 지안이 마이크 자동 켜기 (핸즈프리)</span>
+              <input
+                type="checkbox"
+                checked={settings.handsFreeMode}
+                onChange={(e) => updateField('handsFreeMode', e.target.checked)}
+                className="h-4 w-4 rounded accent-coral-500 cursor-pointer"
+              />
+            </label>
+          </div>
+        </div>
+
+        {/* Big Launch & iPad Share Buttons */}
+        <div className="flex flex-col sm:flex-row gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              const trimmed = customSetupTopic.trim();
+              if (trimmed) {
+                onStartKidVideoCall(trimmed);
+              } else {
+                const found = topics.find((t) => t.id === selectedSetupTopicId) ?? topics[0];
+                onStartKidVideoCall(found);
+              }
+            }}
+            className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-coral-500 to-coral-400 hover:from-coral-600 hover:to-coral-500 text-white font-display font-bold text-base shadow-md transition active:scale-[0.98]"
+          >
+            <span>📹 지금 바로 올리비아 화상 수업 시작하기!</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const baseUrl = `${window.location.origin}${window.location.pathname}`;
+              const params = new URLSearchParams();
+              params.set('mode', 'call');
+              params.set('level', currentLevelId);
+              params.set('speed', settings.nativeSpeedPreset);
+              if (customSetupTopic.trim()) {
+                params.set('custom', customSetupTopic.trim());
+              } else {
+                params.set('topic', selectedSetupTopicId);
+              }
+              const shareUrl = `${baseUrl}?${params.toString()}`;
+              void navigator.clipboard?.writeText(shareUrl);
+              setCopiedShareLink(true);
+              window.setTimeout(() => setCopiedShareLink(false), 3500);
+            }}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white hover:bg-skyjoy-50 text-sky-700 border-2 border-skyjoy-200 font-bold text-sm transition shrink-0"
+          >
+            <span>{copiedShareLink ? '✅ 아이패드 전송용 링크 복사됨!' : '🔗 아이패드로 세팅 링크 복사'}</span>
+          </button>
         </div>
       </section>
 

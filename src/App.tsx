@@ -10,6 +10,7 @@ import {
   Languages,
   Award,
   Lightbulb,
+  Video,
 } from 'lucide-react';
 import {
   CURRICULUM_LEVELS,
@@ -48,6 +49,7 @@ import { CelebrationToast } from './components/CelebrationToast';
 import { LevelSwitcher } from './components/LevelSwitcher';
 import { GrowthGarden } from './components/GrowthGarden';
 import { ParentDashboard } from './components/ParentDashboard';
+import { FaceTimeCallView } from './components/FaceTimeCallView';
 import type {
   AppSettings,
   AppTab,
@@ -77,7 +79,7 @@ function createInitialTopicMessage(topic: TopicCard): ChatMessage {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<AppTab>('classroom');
+  const [activeTab, setActiveTab] = useState<AppTab>('call');
   const [levelId, setLevelId] = useState<CurriculumLevelId>('grade-3-4');
   const [dayThemeId, setDayThemeId] = useState<DayThemeId>(() => getTodayThemeId());
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
@@ -116,6 +118,43 @@ export default function App() {
   const currentLevel = CURRICULUM_LEVELS[levelId];
   const currentDayTheme = DAILY_THEMES[dayThemeId];
   const costSummary = useMemo(() => estimateMonthlyCostKRW(usage), [usage]);
+
+  // Parse Parent Phone -> iPad handoff URL params (?mode=call&topic=...&custom=...&level=...&speed=...)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const modeParam = params.get('mode');
+    const levelParam = params.get('level') as CurriculumLevelId | null;
+    const topicParam = params.get('topic');
+    const customParam = params.get('custom');
+    const speedParam = params.get('speed');
+
+    if (levelParam && CURRICULUM_LEVELS[levelParam]) {
+      setLevelId(levelParam);
+    }
+    if (speedParam === 'natural' || speedParam === 'fast-native') {
+      const validSpeed: AppSettings['nativeSpeedPreset'] = speedParam;
+      setSettings((prev) => {
+        const next: AppSettings = { ...prev, nativeSpeedPreset: validSpeed };
+        saveSettings(next);
+        return next;
+      });
+    }
+    if (customParam) {
+      const custom = createCustomOliviaTopic(customParam);
+      setActiveTopic(custom);
+      setMessages([createInitialTopicMessage(custom)]);
+    } else if (topicParam) {
+      const found = TOPIC_CARDS.find((t) => t.id === topicParam);
+      if (found) {
+        setActiveTopic(found);
+        setMessages([createInitialTopicMessage(found)]);
+      }
+    }
+    if (modeParam === 'call' || modeParam === 'classroom' || modeParam === 'parent') {
+      setActiveTab(modeParam);
+    }
+  }, []);
 
   // Load browser speech synthesis voices (often populated asynchronously on Chrome/Edge)
   useEffect(() => {
@@ -449,9 +488,31 @@ export default function App() {
     setProgress(fresh);
   }, []);
 
+  const handleStartKidVideoCall = useCallback(
+    (topicOrCustom: TopicCard | string) => {
+      const targetTopic =
+        typeof topicOrCustom === 'string'
+          ? createCustomOliviaTopic(topicOrCustom)
+          : topicOrCustom;
+      setActiveTab('call');
+      startConversationWithTopic(targetTopic, true);
+    },
+    [startConversationWithTopic],
+  );
+
+  const hasRealApiKey = Boolean(
+    (settings.provider === 'gemini' && settings.geminiApiKey.trim()) ||
+      (settings.provider === 'openai' && settings.openaiApiKey.trim()),
+  );
+
+  const featuredCallTopics = useMemo(
+    () => TOPIC_CARDS.filter((t) => t.category === 'imagination').slice(0, 6),
+    [],
+  );
+
   const providerBadgeLabel =
     settings.provider === 'gemini'
-      ? 'Gemini Flash'
+      ? 'Gemini 3.8 Flash'
       : settings.provider === 'openai'
         ? 'GPT-4o mini'
         : '무료 체험';
@@ -491,19 +552,32 @@ export default function App() {
           {/* Navigation Tabs */}
           <nav
             aria-label="Main navigation"
-            className="flex items-center gap-1.5 bg-cream p-1.5 rounded-2xl border border-orange-100"
+            className="flex items-center gap-1.5 bg-cream p-1.5 rounded-2xl border border-orange-100 flex-wrap"
           >
             <button
               type="button"
-              onClick={() => setActiveTab('classroom')}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold transition-all ${
-                activeTab === 'classroom'
+              onClick={() => setActiveTab('call')}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold transition-all ${
+                activeTab === 'call'
                   ? 'bg-coral-500 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-white hover:text-coral-600'
               }`}
             >
+              <Video className="w-4 h-4" />
+              <span>화상 대화</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('classroom')}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold transition-all ${
+                activeTab === 'classroom'
+                  ? 'bg-skyjoy-500 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-white hover:text-skyjoy-600'
+              }`}
+            >
               <BookOpen className="w-4 h-4" />
-              <span>수업 교실</span>
+              <span>주제·교실</span>
             </button>
 
             <button
@@ -565,7 +639,7 @@ export default function App() {
               <div className="flex items-center gap-2 text-xs">
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sage-50 border border-sage-200 text-sage-600 font-bold">
                   <Sparkles className="w-3.5 h-3.5" />
-                  {providerBadgeLabel} · 월 1만원 미만
+                  {providerBadgeLabel} · 월 2만원 미만
                 </span>
                 <button
                   type="button"
@@ -594,6 +668,46 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+        {activeTab === 'call' && (
+          <FaceTimeCallView
+            level={currentLevel}
+            dayTheme={currentDayTheme}
+            activeTopic={activeTopic}
+            messages={messages}
+            mood={mood}
+            isSpeaking={isSpeaking}
+            isListening={isListening}
+            isThinking={isThinking}
+            interimTranscript={interimTranscript}
+            speechSupported={speechSupported}
+            handsFreeMode={settings.handsFreeMode}
+            showKoreanHint={settings.showKoreanHint}
+            showLiveSubtitles={settings.showLiveSubtitles}
+            activeVoiceLabel={activeVoiceLabel}
+            totalStars={progress.totalStars}
+            studentNameEn={settings.studentNameEn}
+            hasRealApiKey={hasRealApiKey}
+            micError={micError}
+            onToggleMic={handleToggleMic}
+            onSendText={(text) => {
+              void handleSendMessage(text);
+            }}
+            onReplayLast={handleReplayLast}
+            onStopSpeaking={handleStopSpeaking}
+            onToggleHandsFree={() =>
+              handleUpdateSettings({ ...settings, handsFreeMode: !settings.handsFreeMode })
+            }
+            onToggleKoreanHint={() =>
+              handleUpdateSettings({ ...settings, showKoreanHint: !settings.showKoreanHint })
+            }
+            onCycleDayTheme={handleCycleDayTheme}
+            onOpenParentSetup={() => setActiveTab('parent')}
+            onOpenClassroomView={() => setActiveTab('classroom')}
+            onPickQuickTopic={(topic) => startConversationWithTopic(topic, true)}
+            featuredTopics={featuredCallTopics}
+          />
+        )}
+
         {activeTab === 'classroom' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Left Column: Teacher Stage + Topic Picker */}
@@ -763,7 +877,7 @@ export default function App() {
             stickers={STICKERS}
             studentNameEn={settings.studentNameEn}
             studentNameKr={settings.studentNameKr}
-            onStartPractice={() => setActiveTab('classroom')}
+            onStartPractice={() => setActiveTab('call')}
           />
         )}
 
@@ -777,6 +891,9 @@ export default function App() {
             currentLevelId={levelId}
             onChangeLevel={handleChangeLevel}
             availableVoices={availableVoices}
+            topics={TOPIC_CARDS}
+            activeTopicId={activeTopic.id}
+            onStartKidVideoCall={handleStartKidVideoCall}
             onTestVoice={handleTestVoice}
             onDesignBostonVoice={handleDesignBostonVoice}
             onResetProgress={handleResetProgress}

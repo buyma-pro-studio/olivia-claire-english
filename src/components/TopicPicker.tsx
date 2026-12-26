@@ -23,11 +23,18 @@ const CATEGORY_TABS: Array<{
   activeClass: string;
 }> = [
   {
+    id: 'imagination',
+    emoji: '🦄',
+    label: '상상·만화·책',
+    subLabel: 'Chiikawa & Books',
+    activeClass: 'bg-coral-500 text-white border-coral-500 shadow-sm',
+  },
+  {
     id: 'olivia-pick',
     emoji: '🌟',
-    label: '자유 주제',
-    subLabel: 'Olivia Pick',
-    activeClass: 'bg-coral-500 text-white border-coral-500 shadow-sm',
+    label: '일상 수다',
+    subLabel: 'Daily Talk',
+    activeClass: 'bg-sunbeam-500 text-white border-sunbeam-500 shadow-sm',
   },
   {
     id: 'math',
@@ -46,10 +53,10 @@ const CATEGORY_TABS: Array<{
 ];
 
 const QUICK_CUSTOM_IDEAS = [
-  '🐶 우리 강아지 이야기',
-  '🧪 슬라임 만들기',
-  '🏫 오늘 학교에서 있었던 일',
-  '🎨 내가 좋아하는 그림',
+  '🐹 치이카와·우사기 이야기',
+  '📖 오늘 읽은 재미있는 책',
+  '💬 내가 좋아하는 만화',
+  '🍓 올리비아 마법 카페 역할놀이',
 ];
 
 export const TopicPicker: React.FC<TopicPickerProps> = ({
@@ -60,7 +67,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
   onStartCustomTopic,
 }) => {
   const [activeCategory, setActiveCategory] =
-    useState<TopicCategory>('olivia-pick');
+    useState<TopicCategory>('imagination');
   const [customInput, setCustomInput] = useState('');
 
   const handleCustomSubmit = (e: React.FormEvent) => {
@@ -72,8 +79,8 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
   };
 
   const getFilteredTopics = (category: TopicCategory): TopicCard[] => {
-    if (category === 'olivia-pick') {
-      return topics.filter((t) => t.category === 'olivia-pick');
+    if (category === 'imagination' || category === 'olivia-pick') {
+      return topics.filter((t) => t.category === category);
     }
     return topics.filter(
       (t) =>
@@ -152,7 +159,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
         <div
           role="tablist"
           aria-label="Topic Categories"
-          className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3.5"
+          className="grid grid-cols-2 gap-2 mb-3.5"
         >
           {CATEGORY_TABS.map((tab) => {
             const isSelected = activeCategory === tab.id;

@@ -12,16 +12,28 @@ VOICE = "en-US-EmmaMultilingualNeural"
 
 # Authentic native American conversational cadence (NEVER slowed down to -4% textbook reading!)
 LEVEL_RATES = {
-    "all": "+5%",
-    "grade-3-4": "+4%",
-    "grade-5-6": "+8%",
-    "grade-7": "+12%",
+    "all": "+7%",
+    "grade-3-4": "+6%",
+    "grade-5-6": "+10%",
+    "grade-7": "+14%",
 }
 
 DEMO_REPLY_SCRIPTS = {
     "voice-preview": (
-        "+6%",
+        "+8%",
         "Hey Olivia! It's Ms. Claire from Boston! Oh my gosh, I am SO proud of how curious and bright you are today—ready to discover something super cool together?",
+    ),
+    "demo-chiikawa": (
+        "+8%",
+        "Oh my gosh, YES, Olivia! I can totally picture Usagi yelling Yaha and zooming right past Hachiware for a giant pudding! You know what's so fun about Chiikawa and comics? Every character has their own hilarious personality! If you got to invent a brand-new best friend for Chiikawa and Hachiware, what'd they look like and what funny superpower'd they have?",
+    ),
+    "demo-books": (
+        "+8%",
+        "Ooh, wait—I'm hooked already, Olivia! That sounds like the kind of awesome book you just can't put down at bedtime! I love how you remember all the best scenes like a real author. Tell me: if we hopped right through the pages into that story together, what's the very first mystery we'd solve?",
+    ),
+    "demo-magic": (
+        "+8%",
+        "Whoa, I'll take TWO of those right now—and put extra sparkly stars on top, please! Seriously, Olivia, your imagination is pure magic! Wait—if a cheeky little dragon flew in and tried to sneak a taste before paying, how'd your kingdom or cafe handle it?",
     ),
     "demo-empathy": (
         "+4%",

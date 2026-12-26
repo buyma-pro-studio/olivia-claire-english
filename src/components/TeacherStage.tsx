@@ -12,6 +12,7 @@ import {
   Palette,
 } from 'lucide-react';
 import type { CurriculumLevel, DailyTheme, TeacherMood } from '../types';
+import { ExpressiveClaireCanvas } from './ExpressiveClaireCanvas';
 
 export interface TeacherStageProps {
   level: CurriculumLevel;
@@ -132,75 +133,16 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({
 
       {/* Portrait & Live Classroom Presence */}
       <div className="p-4 sm:p-5 flex flex-col items-center text-center">
-        <div className="relative mb-3.5">
-          {/* Warm pulsing speaking halo */}
-          {isSpeaking && (
-            <div
-              aria-hidden="true"
-              className="absolute -inset-2.5 rounded-[2rem] bg-gradient-to-tr from-coral-400/35 via-sunbeam-400/35 to-coral-400/35 blur-md animate-pulse"
-            />
-          )}
-
-          {/* Friendly listening sky-blue halo */}
-          {isListening && !isSpeaking && (
-            <div
-              aria-hidden="true"
-              className="absolute -inset-2.5 rounded-[2rem] bg-gradient-to-tr from-skyjoy-400/35 via-skyjoy-100/50 to-skyjoy-400/35 blur-md animate-pulse"
-            />
-          )}
-
-          {/* Sunlit Classroom Frame */}
-          <div
-            className={`relative w-44 h-44 sm:w-48 sm:h-48 rounded-[1.75rem] p-1.5 transition-all duration-300 ${
-              isSpeaking
-                ? 'bg-gradient-to-br from-coral-400 via-sunbeam-400 to-coral-500 shadow-glow'
-                : isListening
-                  ? 'bg-gradient-to-br from-skyjoy-400 via-skyjoy-500 to-sage-400 shadow-soft'
-                  : 'bg-gradient-to-br from-sunbeam-100 via-coral-100 to-sage-100 shadow-soft'
-            }`}
-          >
-            <div className="relative w-full h-full rounded-[1.45rem] overflow-hidden bg-cream">
-              <img
-                key={dayTheme.portraitUrl}
-                src={dayTheme.portraitUrl}
-                onError={(e) => {
-                  const target = e.currentTarget;
-                  if (!target.src.endsWith('claire-teacher.jpg')) {
-                    target.src = './assets/claire-teacher.jpg';
-                  }
-                }}
-                alt={`Ms. Claire — ${dayTheme.dayName} ${dayTheme.themeTitle}`}
-                className="w-full h-full object-cover object-top transition-all duration-500 hover:scale-[1.03]"
-              />
-
-              {/* Subtle sunlit vignette at bottom for legibility */}
-              <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-slate-900/35 to-transparent pointer-events-none" />
-
-              {/* Daily Theme Corner Pill */}
-              <div
-                className={`absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-extrabold shadow-sm backdrop-blur-sm ${dayTheme.pillClass}`}
-              >
-                <span aria-hidden="true">{dayTheme.badgeEmoji}</span>
-                <span>{dayTheme.dayName}</span>
-              </div>
-
-              {/* Mood Badge */}
-              <div
-                className={`absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-bold shadow-sm backdrop-blur-sm ${moodInfo.badgeClass}`}
-              >
-                <span aria-hidden="true">{moodInfo.emoji}</span>
-                <span>{moodInfo.label}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Floating sunlit sparkle */}
-          <div
-            aria-hidden="true"
-            className="absolute -top-2 -right-2 w-8 h-8 rounded-full bg-sunbeam-100 border-2 border-white shadow-sm flex items-center justify-center animate-float"
-          >
-            <Sparkles className="w-4 h-4 text-sunbeam-500" />
-          </div>
+        <div className="relative mb-3.5 w-52 h-60 sm:w-56 sm:h-64">
+          <ExpressiveClaireCanvas
+            portraitUrl={dayTheme.portraitUrl}
+            dayTheme={dayTheme}
+            mood={mood}
+            isSpeaking={isSpeaking}
+            isListening={isListening}
+            isThinking={isThinking}
+            compact
+          />
         </div>
 
         {/* Name & Level Subtitle */}

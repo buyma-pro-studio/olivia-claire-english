@@ -1,0 +1,432 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Mic,
+  MicOff,
+  Volume2,
+  Square,
+  Send,
+  Settings,
+  Star,
+  Sparkles,
+  MessageSquare,
+  Languages,
+  Radio,
+  Shuffle,
+} from 'lucide-react';
+import { ExpressiveClaireCanvas } from './ExpressiveClaireCanvas';
+import type {
+  ChatMessage,
+  CurriculumLevel,
+  DailyTheme,
+  TeacherMood,
+  TopicCard,
+} from '../types';
+
+export interface FaceTimeCallViewProps {
+  level: CurriculumLevel;
+  dayTheme: DailyTheme;
+  activeTopic: TopicCard;
+  messages: ChatMessage[];
+  mood: TeacherMood;
+  isSpeaking: boolean;
+  isListening: boolean;
+  isThinking: boolean;
+  interimTranscript: string;
+  speechSupported: boolean;
+  handsFreeMode: boolean;
+  showKoreanHint: boolean;
+  showLiveSubtitles: boolean;
+  activeVoiceLabel: string;
+  totalStars: number;
+  studentNameEn: string;
+  hasRealApiKey: boolean;
+  micError: string | null;
+  onToggleMic: () => void;
+  onSendText: (text: string) => void;
+  onReplayLast: () => void;
+  onStopSpeaking: () => void;
+  onToggleHandsFree: () => void;
+  onToggleKoreanHint: () => void;
+  onCycleDayTheme: () => void;
+  onOpenParentSetup: () => void;
+  onOpenClassroomView: () => void;
+  onPickQuickTopic: (topic: TopicCard) => void;
+  featuredTopics: TopicCard[];
+}
+
+export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
+  level,
+  dayTheme,
+  activeTopic,
+  messages,
+  mood,
+  isSpeaking,
+  isListening,
+  isThinking,
+  interimTranscript,
+  speechSupported,
+  handsFreeMode,
+  showKoreanHint,
+  showLiveSubtitles,
+  activeVoiceLabel,
+  totalStars,
+  studentNameEn,
+  hasRealApiKey,
+  micError,
+  onToggleMic,
+  onSendText,
+  onReplayLast,
+  onStopSpeaking,
+  onToggleHandsFree,
+  onToggleKoreanHint,
+  onCycleDayTheme,
+  onOpenParentSetup,
+  onOpenClassroomView,
+  onPickQuickTopic,
+  featuredTopics,
+}) => {
+  const [typedInput, setTypedInput] = useState('');
+  const [showTopicBar, setShowTopicBar] = useState(false);
+  const wasSpeakingRef = useRef(false);
+
+  // Hands-Free Video-Call Loop: When Ms. Claire finishes speaking, gently open Olivia's mic automatically!
+  useEffect(() => {
+    const justFinishedSpeaking = wasSpeakingRef.current && !isSpeaking;
+    wasSpeakingRef.current = isSpeaking;
+
+    if (
+      justFinishedSpeaking &&
+      handsFreeMode &&
+      speechSupported &&
+      !isListening &&
+      !isThinking
+    ) {
+      const timer = window.setTimeout(() => {
+        onToggleMic();
+      }, 550);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [handsFreeMode, isListening, isSpeaking, isThinking, onToggleMic, speechSupported]);
+
+  const latestTeacherMsg = (() => {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i].role === 'teacher') return messages[i];
+    }
+    return null;
+  })();
+
+  const latestStudentMsg = (() => {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i].role === 'student') return messages[i];
+    }
+    return null;
+  })();
+
+  const handleSubmitText = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = typedInput.trim();
+    if (!clean || isThinking) return;
+    onSendText(clean);
+    setTypedInput('');
+  };
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-4 pb-6">
+      {/* Slim Kid-Safe Top Call Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-white/90 backdrop-blur-md rounded-3xl px-4 py-2.5 border border-orange-100 shadow-soft">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="text-2xl shrink-0" aria-hidden="true">
+            {activeTopic.emoji}
+          </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h2 className="font-display font-bold text-slate-800 text-sm sm:text-base truncate">
+                {activeTopic.title}
+              </h2>
+              <span className="px-2 py-0.5 rounded-full bg-coral-50 border border-coral-200 text-[10.5px] font-extrabold text-coral-600">
+                {level.shortLabel}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500 font-medium truncate">
+              {activeVoiceLabel}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-sunbeam-100 text-amber-800 text-xs font-extrabold">
+            <Star className="w-3.5 h-3.5 fill-sunbeam-500 text-sunbeam-500" />
+            {totalStars}
+          </span>
+
+          <button
+            type="button"
+            onClick={() => setShowTopicBar((v) => !v)}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-coral-50 hover:bg-coral-100 text-coral-600 text-xs font-bold border border-coral-200 transition"
+          >
+            <Shuffle className="w-3.5 h-3.5" />
+            <span>주제 바꾸기</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenClassroomView}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-skyjoy-50 hover:bg-skyjoy-100 text-sky-700 text-xs font-bold border border-skyjoy-200 transition"
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">전체 채팅</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenParentSetup}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+            title="부모님 설정 및 API 키 연결"
+          >
+            <Settings className="w-3.5 h-3.5" />
+            <span>부모님 설정</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Quick Imaginative Topic Switcher Drawer (Chiikawa, Comics, Books, Free Talk...) */}
+      {showTopicBar && (
+        <div className="bg-white/95 rounded-3xl p-4 border border-coral-200 shadow-soft animate-popIn">
+          <div className="text-xs font-extrabold text-slate-700 mb-2.5 flex items-center justify-between">
+            <span>🦄 올리비아가 지금 이야기하고 싶은 주제 고르기!</span>
+            <button
+              type="button"
+              onClick={onCycleDayTheme}
+              className="text-coral-600 hover:underline font-bold"
+            >
+              👗 선생님 옷차림 바꾸기 ({dayTheme.koreanDay})
+            </button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+            {featuredTopics.map((topic) => (
+              <button
+                key={topic.id}
+                type="button"
+                onClick={() => {
+                  onPickQuickTopic(topic);
+                  setShowTopicBar(false);
+                }}
+                className={`p-2.5 rounded-2xl border text-left transition ${
+                  topic.id === activeTopic.id
+                    ? 'bg-coral-500 text-white border-coral-500 shadow-sm'
+                    : 'bg-cream hover:bg-coral-50 border-orange-100 text-slate-700'
+                }`}
+              >
+                <div className="text-xl mb-1">{topic.emoji}</div>
+                <div className="text-[11.5px] font-extrabold leading-tight line-clamp-2">
+                  {topic.title}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Gentle Banner if Free API Key not connected yet */}
+      {!hasRealApiKey && (
+        <div className="rounded-2xl bg-gradient-to-r from-sunbeam-50 via-white to-sage-50 border border-amber-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 text-slate-700 font-medium">
+            <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+            <span>
+              현재 <strong>체험 모드</strong>예요! <strong>Google AI Studio 무료 API 키</strong>를 넣으면
+              치이카와·만화·책 등 어떤 자유 이야기도 <strong>100% 실시간 원어민 속도</strong>로 주고받을 수 있어요!
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenParentSetup}
+            className="px-3 py-1.5 rounded-xl bg-sage-500 hover:bg-sage-600 text-white font-bold shrink-0 transition"
+          >
+            🔑 1분 무료 키 연결하기
+          </button>
+        </div>
+      )}
+
+      {/* Main Face-to-Face Video Call Stage */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Ms. Claire's Large Expressive Lip-Sync Video Frame */}
+        <div className="lg:col-span-6 xl:col-span-6 flex flex-col">
+          <div className="relative w-full aspect-[4/4.6] max-h-[540px] mx-auto">
+            <ExpressiveClaireCanvas
+              portraitUrl={dayTheme.portraitUrl}
+              dayTheme={dayTheme}
+              mood={mood}
+              isSpeaking={isSpeaking}
+              isListening={isListening}
+              isThinking={isThinking}
+            />
+          </div>
+        </div>
+
+        {/* Right Side: Live Subtitles, Olivia's Speech Mirror & Tactile Voice Call Controls */}
+        <div className="lg:col-span-6 xl:col-span-6 flex flex-col justify-between gap-4 bg-white/95 rounded-[2rem] p-5 border border-orange-100 shadow-soft">
+          {/* Live Subtitle & Dialogue Card */}
+          <div className="space-y-3.5 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-coral-600 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                Ms. Claire와 실시간 영어 대화
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={onToggleKoreanHint}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
+                    showKoreanHint
+                      ? 'bg-skyjoy-50 border-skyjoy-200 text-sky-700'
+                      : 'bg-slate-50 border-slate-200 text-slate-500'
+                  }`}
+                >
+                  <Languages className="w-3 h-3" />
+                  <span>한글 힌트</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={isSpeaking ? onStopSpeaking : onReplayLast}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-coral-50 text-coral-600 border border-coral-200 hover:bg-coral-100 transition"
+                >
+                  {isSpeaking ? <Square className="w-3 h-3 fill-current" /> : <Volume2 className="w-3 h-3" />}
+                  <span>{isSpeaking ? '멈춤' : '다시 듣기'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Ms. Claire's Current Spoken Bubble */}
+            {showLiveSubtitles && latestTeacherMsg && (
+              <div className="rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-sage-50/70 via-white to-cream border border-sage-200/80 shadow-sm space-y-2.5">
+                <p className="text-base sm:text-[17px] leading-relaxed font-bold text-slate-800">
+                  {latestTeacherMsg.text}
+                </p>
+                {showKoreanHint && latestTeacherMsg.koreanHint && (
+                  <p className="text-xs sm:text-[13px] leading-relaxed text-slate-500 bg-white/85 rounded-2xl px-3 py-2 border border-slate-100">
+                    💡 {latestTeacherMsg.koreanHint}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Olivia's Live Voice Transcript / Last Spoken Bubble */}
+            {(isListening || interimTranscript || latestStudentMsg || isThinking) && (
+              <div className="rounded-2xl px-4 py-3 bg-coral-50/70 border border-coral-200/70 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[11px] font-extrabold text-coral-600 mb-0.5">
+                    {isListening
+                      ? `🎤 ${studentNameEn} 말하는 중... (말이 끝나면 자동으로 선생님께 전달돼요!)`
+                      : isThinking
+                        ? '✨ Ms. Claire가 신나서 대답을 준비 중이에요...'
+                        : `👧 방금 ${studentNameEn}가 한 말`}
+                  </div>
+                  <p className="text-sm font-bold text-slate-800 break-words">
+                    {interimTranscript ||
+                      (isListening
+                        ? 'Speak naturally in English, Olivia!'
+                        : latestStudentMsg?.text)}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Quick-Tap Spark Ideas for Olivia */}
+            {latestTeacherMsg?.quickReplies && latestTeacherMsg.quickReplies.length > 0 && !isThinking && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold text-slate-400">
+                  💬 영어로 바로 말하거나 아래 말풍선을 눌러도 돼요!
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {latestTeacherMsg.quickReplies.map((reply) => (
+                    <button
+                      key={reply}
+                      type="button"
+                      onClick={() => onSendText(reply)}
+                      className="text-left px-3 py-2 rounded-2xl bg-cream hover:bg-coral-50 border border-orange-100 hover:border-coral-300 text-xs font-bold text-slate-700 hover:text-coral-600 transition active:scale-[0.98]"
+                    >
+                      {reply}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Error Notice if Mic blocked */}
+          {micError && (
+            <div className="px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold">
+              {micError}
+            </div>
+          )}
+
+          {/* Bottom Tactile Video-Call Control Dock */}
+          <div className="pt-3 border-t border-orange-100 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              {/* Hands-Free Auto-Conversation Toggle */}
+              <button
+                type="button"
+                onClick={onToggleHandsFree}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-extrabold border transition ${
+                  handsFreeMode
+                    ? 'bg-sage-50 border-sage-300 text-sage-600'
+                    : 'bg-slate-50 border-slate-200 text-slate-500'
+                }`}
+              >
+                <Radio className={`w-3.5 h-3.5 ${handsFreeMode ? 'animate-pulse text-sage-500' : ''}`} />
+                <span>{handsFreeMode ? '자동 이어말하기 ON' : '자동 이어말하기 OFF'}</span>
+              </button>
+
+              {/* Giant FaceTime Mic Button */}
+              <button
+                type="button"
+                disabled={isThinking || !speechSupported}
+                onClick={onToggleMic}
+                className={`flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full font-display font-bold text-sm sm:text-base transition-all shadow-md active:scale-95 ${
+                  isListening
+                    ? 'bg-rose-500 hover:bg-rose-600 text-white ring-4 ring-rose-200 animate-pulse'
+                    : 'bg-gradient-to-r from-coral-500 to-coral-400 hover:from-coral-600 hover:to-coral-500 text-white'
+                } ${!speechSupported ? 'opacity-50 cursor-not-allowed' : ''}`}
+              >
+                {isListening ? (
+                  <>
+                    <MicOff className="w-5 h-5" />
+                    <span>말하기 끝! 선생님께 보내기</span>
+                  </>
+                ) : (
+                  <>
+                    <Mic className="w-5 h-5" />
+                    <span>눌러서 영어로 말하기 🎤</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Compact Free-Type Fallback Input */}
+            <form onSubmit={handleSubmitText} className="flex items-center gap-2">
+              <input
+                type="text"
+                value={typedInput}
+                onChange={(e) => setTypedInput(e.target.value)}
+                disabled={isThinking}
+                placeholder={`Type anything in English (or Korean topic), ${studentNameEn}...`}
+                className="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-cream border border-orange-200/80 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-coral-400 focus:ring-2 focus:ring-coral-100"
+              />
+              <button
+                type="submit"
+                disabled={!typedInput.trim() || isThinking}
+                className="inline-flex items-center gap-1 px-4 py-2.5 rounded-2xl bg-sage-500 hover:bg-sage-600 disabled:bg-slate-200 text-white font-bold text-sm transition shrink-0"
+              >
+                <Send className="w-4 h-4" />
+                <span>전송</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default FaceTimeCallView;

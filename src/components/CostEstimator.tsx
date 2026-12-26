@@ -33,7 +33,7 @@ export interface CostEstimatorProps {
   }>;
 }
 
-const MONTHLY_BUDGET_CEILING = 10000;
+const MONTHLY_BUDGET_CEILING = 20000;
 
 function formatKRW(amount: number): string {
   return `₩${Math.round(amount).toLocaleString('ko-KR')}`;
@@ -41,9 +41,9 @@ function formatKRW(amount: number): string {
 
 function getActiveModeLabel(settings: AppSettings): string {
   if (settings.provider === 'demo') return '무료 체험 모드 (₩0)';
-  if (settings.provider === 'gemini') return 'Gemini 2.5 Flash + 브라우저 동부 원어민 음성';
-  if (settings.ttsMode === 'openai-tts') return 'OpenAI gpt-4o-mini + Shimmer 원어민 TTS';
-  return 'OpenAI gpt-4o-mini + 브라우저 음성';
+  if (settings.provider === 'gemini') return 'Gemini 3.8 Flash 자유대화 + 보스턴 연기형 네이티브 보이스';
+  if (settings.ttsMode === 'openai-tts') return 'OpenAI gpt-4o-mini + Coral 보스턴 네이티브 AI 음성';
+  return 'OpenAI gpt-4o-mini + 기기 원어민 음성';
 }
 
 function isPresetCurrentlyActive(presetId: string, settings: AppSettings): boolean {
@@ -66,9 +66,9 @@ export const CostEstimator: React.FC<CostEstimatorProps> = ({
   presets,
 }) => {
   const clampedPercent = Math.min(100, Math.max(0, costSummary.percentOf10kBudget));
-  const isSafe = costSummary.projectedMonthlyKRW < 7000;
+  const isSafe = costSummary.projectedMonthlyKRW < 14000;
   const isCaution =
-    costSummary.projectedMonthlyKRW >= 7000 && costSummary.projectedMonthlyKRW <= MONTHLY_BUDGET_CEILING;
+    costSummary.projectedMonthlyKRW >= 14000 && costSummary.projectedMonthlyKRW <= MONTHLY_BUDGET_CEILING;
 
   const barColorClass = isSafe
     ? 'from-sage-400 to-sage-500'
@@ -100,7 +100,7 @@ export const CostEstimator: React.FC<CostEstimatorProps> = ({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-display text-lg font-bold text-slate-800">
-                  월 1만원 미만 안전 예산 모니터
+                  월 2만원 이하 승인 예산 모니터
                 </h3>
                 <span className="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-[11px] font-bold text-slate-500">
                   {usage.monthKey} 기준

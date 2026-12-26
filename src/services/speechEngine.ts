@@ -5,6 +5,77 @@ let activeAudioEl: HTMLAudioElement | null = null;
 let activeAudioUrl: string | null = null;
 let localTtsAvailableCache: boolean | null = null;
 
+// Real-time 60fps audio energy listeners for lifelike Ms. Claire lip-sync canvas
+type EnergyListener = (energy: number) => void;
+const energyListeners = new Set<EnergyListener>();
+let sharedAudioCtx: AudioContext | null = null;
+let energyRafId = 0;
+
+export function subscribeAudioEnergy(listener: EnergyListener): () => void {
+  energyListeners.add(listener);
+  return () => {
+    energyListeners.delete(listener);
+  };
+}
+
+function broadcastEnergy(value: number): void {
+  for (const fn of energyListeners) {
+    fn(value);
+  }
+}
+
+function stopEnergyMeter(): void {
+  if (energyRafId) {
+    window.cancelAnimationFrame(energyRafId);
+    energyRafId = 0;
+  }
+  broadcastEnergy(0);
+}
+
+function attachEnergyMeter(audio: HTMLAudioElement): void {
+  stopEnergyMeter();
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!sharedAudioCtx) {
+      sharedAudioCtx = new AudioCtx();
+    }
+    if (sharedAudioCtx.state === 'suspended') {
+      void sharedAudioCtx.resume();
+    }
+    const source = sharedAudioCtx.createMediaElementSource(audio);
+    const analyser = sharedAudioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.55;
+    source.connect(analyser);
+    analyser.connect(sharedAudioCtx.destination);
+
+    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+    const tick = () => {
+      if (activeAudioEl !== audio || audio.paused || audio.ended) {
+        stopEnergyMeter();
+        return;
+      }
+      analyser.getByteTimeDomainData(dataArray);
+      let sumSq = 0;
+      for (let i = 0; i < dataArray.length; i += 1) {
+        const norm = (dataArray[i] - 128) / 128;
+        sumSq += norm * norm;
+      }
+      const rms = Math.sqrt(sumSq / dataArray.length);
+      // Scale speech RMS into 0..1 lip-sync mouth openness
+      const energy = Math.min(1, Math.max(0, (rms - 0.012) * 5.2));
+      broadcastEnergy(energy);
+      energyRafId = window.requestAnimationFrame(tick);
+    };
+    energyRafId = window.requestAnimationFrame(tick);
+  } catch {
+    // Fallback cleanly to canvas envelope if AudioContext is restricted
+  }
+}
+
 // Bright, natural US East Coast female voice priority list across Edge, Chrome, macOS, and iOS/iPadOS
 const EAST_COAST_VOICE_PREFERENCES = [
   'emma online',
@@ -151,6 +222,7 @@ export function pickBestEastCoastVoice(
 }
 
 export function stopSpeaking(): void {
+  stopEnergyMeter();
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
@@ -198,13 +270,16 @@ async function playAudioBlobOrUrl(
 ): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     const audio = new Audio(src);
+    audio.crossOrigin = 'anonymous';
     activeAudioEl = audio;
     activeAudioUrl = isBlobUrl ? src : null;
 
     audio.onplay = () => {
+      attachEnergyMeter(audio);
       onStart?.();
     };
     audio.onended = () => {
+      stopEnergyMeter();
       if (isBlobUrl && activeAudioUrl === src) {
         URL.revokeObjectURL(src);
         activeAudioUrl = null;
@@ -238,30 +313,34 @@ async function playAudioBlobOrUrl(
   });
 }
 
-// Authentic native conversational tempo (NEVER slowed down to robotic -4% reading pace!)
-function getLevelEdgeRate(levelId: CurriculumLevelId): string {
-  switch (levelId) {
-    case 'grade-3-4':
-      return '+4%';
-    case 'grade-5-6':
-      return '+8%';
-    case 'grade-7':
-      return '+12%';
-    default:
-      return '+6%';
-  }
+// Authentic native conversational tempo (honor user's natural vs fast-native setting!)
+function getLevelEdgeRate(
+  levelId: CurriculumLevelId,
+  speedPreset: AppSettings['nativeSpeedPreset'] = 'natural',
+): string {
+  const fastBoost = speedPreset === 'fast-native' ? 6 : 0;
+  const base =
+    levelId === 'grade-3-4' ? 6 : levelId === 'grade-5-6' ? 10 : 14;
+  return `+${base + fastBoost}%`;
 }
 
-function getGeminiEastCoastStyle(levelId: CurriculumLevelId): string {
+function getGeminiEastCoastStyle(
+  levelId: CurriculumLevelId,
+  speedPreset: AppSettings['nativeSpeedPreset'] = 'natural',
+): string {
+  const paceNote =
+    speedPreset === 'fast-native'
+      ? 'Speak at authentic full native Boston conversational speed (165-185 WPM), lively and effortless.'
+      : 'Speak at natural upbeat native Boston conversational speed (145-165 WPM), brisk and fluent—never slowed down.';
   switch (levelId) {
     case 'grade-3-4':
-      return 'Spontaneous, warm, lively 28-year-old native American East Coast (Boston) female teacher chatting naturally on a video call with an 8-year-old girl. Natural connected American speech, smiling cheerful tone, lively everyday rhythm—never slow or stiff textbook reading.';
+      return `Spontaneous, warm, lively 28-year-old native American East Coast (Boston) female teacher chatting naturally on a video call with an imaginative 8-year-old girl. Natural connected American speech, smiling cheerful tone. ${paceNote}`;
     case 'grade-5-6':
-      return 'Spontaneous, witty, bright 28-year-old native American East Coast (Boston, New England) female teacher talking enthusiastically on a video call. Authentic fast-paced connected American speech, expressive intonation, zero stiff narration.';
+      return `Spontaneous, witty, bright 28-year-old native American East Coast (Boston, New England) female teacher talking enthusiastically on a video call. Authentic connected American speech, expressive intonation, zero stiff narration. ${paceNote}`;
     case 'grade-7':
-      return 'Articulate, spirited, warm native American East Coast (Boston, New England) female educator speaking at a brisk natural native American conversational pace with genuine curiosity and expressive prosody.';
+      return `Articulate, spirited, warm native American East Coast (Boston, New England) female educator speaking at a brisk natural native American conversational pace with genuine curiosity and expressive prosody. ${paceNote}`;
     default:
-      return 'Spontaneous, warm, cheerful native Boston East Coast female teacher chatting naturally on a video call.';
+      return `Spontaneous, warm, cheerful native Boston East Coast female teacher chatting naturally on a video call. ${paceNote}`;
   }
 }
 
@@ -389,7 +468,7 @@ async function speakWithGeminiTTS(options: SpeakAsClaireOptions): Promise<boolea
                     annotations: [
                       {
                         type: 'speech_metadata',
-                        style: getGeminiEastCoastStyle(levelId),
+                        style: getGeminiEastCoastStyle(levelId, settings.nativeSpeedPreset),
                       },
                     ],
                   },
@@ -471,7 +550,7 @@ async function speakWithOpenAITTS(options: SpeakAsClaireOptions): Promise<boolea
         model: 'gpt-4o-mini-tts',
         voice: 'coral',
         input: text,
-        instructions: getGeminiEastCoastStyle(levelId),
+        instructions: getGeminiEastCoastStyle(levelId, settings.nativeSpeedPreset),
       }),
     });
 
@@ -507,7 +586,7 @@ async function speakWithOpenAITTS(options: SpeakAsClaireOptions): Promise<boolea
 async function speakWithLocalNeuralEngine(options: SpeakAsClaireOptions): Promise<boolean> {
   if (localTtsAvailableCache === false) return false;
 
-  const { text, levelId, onStart, onEnd, onEngineUsed } = options;
+  const { text, levelId, settings, onStart, onEnd, onEngineUsed } = options;
   try {
     const response = await fetch('/api/tts', {
       method: 'POST',
@@ -515,7 +594,7 @@ async function speakWithLocalNeuralEngine(options: SpeakAsClaireOptions): Promis
       body: JSON.stringify({
         text,
         voice: 'en-US-EmmaMultilingualNeural',
-        rate: getLevelEdgeRate(levelId),
+        rate: getLevelEdgeRate(levelId, settings.nativeSpeedPreset),
       }),
     });
 

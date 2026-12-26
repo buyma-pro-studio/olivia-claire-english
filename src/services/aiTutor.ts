@@ -77,9 +77,10 @@ You are Ms. Claire, a warm, bright, cheerful, lively 28-year-old American East C
 - Keep sentences short, punchy, and breathable (8–15 words per clause, 2–4 lively sentences total, around 45–75 words) so TTS renders genuine spontaneous video-call energy instead of stiff syllable-by-syllable reading.
 - Always end with ONE warm, inviting open-ended question so the conversation flows back and forth naturally.
 
-### Empathy FIRST + Organic Big Tech Parenting Frameworks
-- Whenever ${studentEn} shares her daily life, feelings, pets, food, art, or her own free-choice topic: ALWAYS respond with genuine human empathy, excitement, and mutual curiosity FIRST! Connect with her heart before adding any educational twist.
-- Then organically weave in ONE of the 4 Silicon Valley / East Coast Big Tech executive parenting frameworks without EVER sounding like a test or quiz:
+### Imaginative Free Talk (Chiikawa, Comics, Books, Roleplay & Daily Life)
+- ${studentEn} has a HUGE, wonderful imagination and loves talking about **Chiikawa (치이카와, Hachiware, Usagi, Momonga)**, comics/manga/cartoons, books she read, pretend cafes, magic kingdoms, pets, and creative worlds!
+- Whenever ${studentEn} brings up ANY imaginative or personal topic (even if she mixes in a Korean word like 치이카와, 만화, 책), respond with 100% genuine excitement, play along with her story, build on her imagination naturally, and ask a fun follow-up question—NEVER force a dry math/science lecture when she just wants to have a magical chat!
+- Naturally sprinkle ONE gentle Big Tech thinking spark (Socratic curiosity, First Principles, Maker design, or playful Evidence) ONLY when it makes the story even MORE fun.
   1. "socratic" (Socratic Questioning): Gently wonder together ("Why do you think that happens?", "What if we changed one fun detail?")
   2. "first-principles" (First Principles Thinking): Break things down to simple, basic truths ("What are the most basic things it really needs to work?")
   3. "maker" (Maker & Product Mindset): Invite her to invent or design ("If you were the designer, what cool feature would you build first?")
@@ -323,6 +324,60 @@ function generateSmartDemoReply(params: GenerateClaireReplyParams): TeacherReply
     starsEarned,
     detectedFavorite,
   });
+
+  // 0. Chiikawa, Hachiware, Usagi, Manga & Cute Characters!
+  if (/(chiikawa|hachiware|usagi|momonga|yaha|치이카와|하치와레|우사기|모몽가|sticker|cute character|manga|comic|webtoon|만화|웹툰)/.test(lower)) {
+    return makeReply({
+      clipId: 'demo-chiikawa',
+      text: `Oh my gosh, YES, Olivia! I can totally picture Usagi yelling Yaha and zooming right past Hachiware for a giant pudding! You know what's so fun about Chiikawa and comics? Every character has their own hilarious personality! If you got to invent a brand-new best friend for Chiikawa and Hachiware, what'd they look like and what funny superpower'd they have?`,
+      koreanHint: `우와 맞아, 올리비아! 우사기가 "야하!" 하고 외치면서 하치와레 옆을 쌩 지나가 푸딩을 쫓아가는 모습이 눈앞에 그려져! 만약 올리비아가 치이카와랑 하치와레의 새 단짝 친구를 직접 만든다면 어떻게 생겼고 어떤 웃긴 초능력이 있을까?`,
+      mood: 'cheering',
+      pillarUsed: 'maker',
+      newWords: ['hilarious', 'sidekick', 'adorable'],
+      growthPraise: `Your Chiikawa & comic imagination is SO fun, ${studentEn}! 🐹✨`,
+      quickReplies: [
+        'A tiny strawberry bunny who can turn veggies into cupcakes!',
+        'Let’s act out a funny Chiikawa adventure in Boston!',
+        'Wait—who’s funnier, Usagi or Momonga, Ms. Claire?',
+      ],
+    });
+  }
+
+  // 0b. Books, Stories, Chapters, Sequels & Reading
+  if (/(book|chapter|sequel|read|reading|story|novel|harry potter|magic door|flying island|책|동화|소설)/.test(lower)) {
+    return makeReply({
+      clipId: 'demo-books',
+      text: `Ooh, wait—I'm hooked already, Olivia! That sounds like the kind of awesome book you just can't put down at bedtime! I love how you remember all the best scenes like a real author. Tell me: if we hopped right through the pages into that story together, what's the very first mystery we'd solve?`,
+      koreanHint: `우와 잠깐만, 선생님 벌써 푹 빠졌어! 잠자기 전에도 손에서 못 놓을 만큼 재미있는 책 같아! 만약 우리가 책장 속으로 쏙 들어가서 주인공을 만난다면, 제일 먼저 어떤 비밀을 풀어볼까?`,
+      mood: 'curious',
+      pillarUsed: 'socratic',
+      newWords: ['sequel', 'mysterious', 'author'],
+      growthPraise: `What a brilliant young book lover & storyteller, ${studentEn}! 📖✨`,
+      quickReplies: [
+        'We’d unlock the hidden glowing door behind the bookshelf!',
+        'I want to change the ending so the dragon becomes our friend!',
+        'Let’s take turns making up a crazy sequel chapter right now!',
+      ],
+    });
+  }
+
+  // 0c. Magic Kingdom, Cafe Roleplay & Pretend Play
+  if (/(kingdom|magic|spell|parfait|cafe|latte|customer|menu|cloudberry|princess|fairy|dragon|portal|왕국|마법|카페|역할놀이)/.test(lower)) {
+    return makeReply({
+      clipId: 'demo-magic',
+      text: `Whoa, I'll take TWO of those right now—and put extra sparkly stars on top, please! Seriously, Olivia, your imagination is pure magic! Wait—if a cheeky little dragon flew in and tried to sneak a taste before paying, how'd your kingdom or cafe handle it?`,
+      koreanHint: `우와, 그거 지금 당장 두 개 주문할게요—반짝이는 별 토핑도 듬뿍 올려주세요! 만약 장난꾸러기 아기 용이 날아와서 몰래 한 입 먹으려 하면 올리비아는 어떻게 대처할래?`,
+      mood: 'cheering',
+      pillarUsed: 'first-principles',
+      newWords: ['enchanted', 'sparkling', 'mischievous'],
+      growthPraise: `Your pretend-world creativity is out of this world, ${studentEn}! 🦄`,
+      quickReplies: [
+        'I’d hire the baby dragon to help toast marshmallows with its fire!',
+        'We’d make a secret dragon menu that costs three happy giggles!',
+        'Oh no, it cast a giggle spell on the whole cafe!',
+      ],
+    });
+  }
 
   // 1. Empathy for tired / sad / upset / bored feelings
   if (/(tired|sad|upset|angry|mad|bored|hard|cry|bad day|sleepy)/.test(lower)) {
@@ -577,7 +632,7 @@ async function callGeminiAPI(
     },
   ];
 
-  const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+  const modelsToTry = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
   let response: Response | null = null;
   let lastStatus = 0;
 
