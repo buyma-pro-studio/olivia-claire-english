@@ -37,6 +37,8 @@ import {
   type AvatarVideoState,
 } from '../services/videoAvatarEngine';
 
+import type { AutoUpdateStatus } from '../services/autoUpdater';
+
 export interface ParentDashboardProps {
   settings: AppSettings;
   onUpdateSettings: (next: AppSettings) => void;
@@ -55,6 +57,9 @@ export interface ParentDashboardProps {
   onResetProgress: () => void;
   costSummary: CostEstimatorProps['costSummary'];
   costPresets: CostEstimatorProps['presets'];
+  autoUpdateStatus?: AutoUpdateStatus;
+  onManualCheckUpdate?: () => Promise<void>;
+  onForceRefreshApp?: () => void;
 }
 
 interface PillarMeta {
@@ -158,6 +163,9 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   onResetProgress,
   costSummary,
   costPresets,
+  autoUpdateStatus,
+  onManualCheckUpdate,
+  onForceRefreshApp,
 }) => {
   const [showGeminiKey, setShowGeminiKey] = useState(false);
   const [showOpenaiKey, setShowOpenaiKey] = useState(false);
@@ -407,6 +415,50 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
             <span>{copiedShareLink ? '✅ 아이패드 전송용 링크 복사됨!' : '🔗 아이패드로 세팅 링크 복사'}</span>
           </button>
         </div>
+        {/* Automatic Mobile Update Status Strip */}
+        {autoUpdateStatus && (
+          <div className="rounded-2xl bg-white/95 border border-sage-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sage-100 text-sage-700 font-extrabold">
+                🔄 자동 업데이트 ON
+              </span>
+              <span className="font-bold text-slate-700">
+                현재 버전: <code className="text-coral-600">{autoUpdateStatus.currentLabel}</code>
+              </span>
+              <span className="text-slate-500">
+                {autoUpdateStatus.state === 'checking'
+                  ? '· 최신 버전 확인 중...'
+                  : autoUpdateStatus.state === 'updating'
+                    ? '· ✨ 새 버전 자동 적용 중!'
+                    : autoUpdateStatus.state === 'waiting-idle'
+                      ? '· 새 버전 대기 중 (대화 끝나면 자동 반영)'
+                      : '· 앱을 열 때마다 자동으로 최신 버전이 반영돼요'}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {onManualCheckUpdate && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void onManualCheckUpdate();
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-200 font-bold transition"
+                >
+                  최신 확인
+                </button>
+              )}
+              {onForceRefreshApp && (
+                <button
+                  type="button"
+                  onClick={onForceRefreshApp}
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition"
+                >
+                  캐시 비우고 새로고침
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* SECTION 1: Ms. Claire's Growth Letter & Weekly Learning Report */}

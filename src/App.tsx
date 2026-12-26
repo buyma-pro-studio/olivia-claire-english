@@ -42,6 +42,14 @@ import {
   saveUsageStats,
 } from './services/storage';
 import { COST_PRESETS, estimateMonthlyCostKRW } from './services/costCalculator';
+import {
+  applyCacheBustingUpdate,
+  cleanUpdateQueryParam,
+  startAutoUpdateWatcher,
+  type AutoUpdateController,
+  type AutoUpdateStatus,
+} from './services/autoUpdater';
+import { APP_BUILD_INFO } from './generated/buildInfo';
 import { TeacherStage } from './components/TeacherStage';
 import { TopicPicker } from './components/TopicPicker';
 import { ChatArea } from './components/ChatArea';
@@ -133,13 +141,21 @@ export default function App() {
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>(() =>
     getAvailableEnglishVoices(),
   );
+  const [autoUpdateStatus, setAutoUpdateStatus] = useState<AutoUpdateStatus>({
+    state: 'idle',
+    currentVersion: APP_BUILD_INFO.version,
+    currentLabel: APP_BUILD_INFO.label,
+  });
 
   const recognizerRef = useRef<SpeechRecognizerHandle | null>(null);
+  const autoUpdaterRef = useRef<AutoUpdateController | null>(null);
   const noSpeechRetriesRef = useRef(0);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const isSpeakingRef = useRef(isSpeaking);
   isSpeakingRef.current = isSpeaking;
+  const isListeningRef = useRef(isListening);
+  isListeningRef.current = isListening;
   const isThinkingRef = useRef(isThinking);
   isThinkingRef.current = isThinking;
   const speechSupported = useMemo(() => isSpeechRecognitionSupported(), []);
@@ -201,6 +217,36 @@ export default function App() {
     if (modeParam === 'call' || modeParam === 'classroom' || modeParam === 'parent') {
       setActiveTab(modeParam);
     }
+  }, []);
+
+  // Automatic Mobile/PWA Self-Updater: detects newly deployed builds & refreshes cleanly when idle
+  useEffect(() => {
+    cleanUpdateQueryParam();
+    const controller = startAutoUpdateWatcher({
+      isBusy: () => isListeningRef.current || isThinkingRef.current || isSpeakingRef.current,
+      onStatusChange: (status) => setAutoUpdateStatus(status),
+    });
+    autoUpdaterRef.current = controller;
+    return () => {
+      controller.stop();
+      autoUpdaterRef.current = null;
+    };
+  }, []);
+
+  const handleManualCheckUpdate = useCallback(async () => {
+    if (!autoUpdaterRef.current) return;
+    const status = await autoUpdaterRef.current.checkNow({
+      forceReloadIfNewer: true,
+      allowInDev: true,
+    });
+    if (status.state === 'up-to-date') {
+      // If user explicitly tapped manual refresh and it's already matching, give clean feedback without interrupting
+      setAutoUpdateStatus(status);
+    }
+  }, []);
+
+  const handleForceRefreshApp = useCallback(() => {
+    void applyCacheBustingUpdate(`manual-${Date.now()}`);
   }, []);
 
   // Load browser speech synthesis voices (often populated asynchronously on Chrome/Edge)
@@ -1015,9 +1061,24 @@ export default function App() {
             onResetProgress={handleResetProgress}
             costSummary={costSummary}
             costPresets={COST_PRESETS}
+            autoUpdateStatus={autoUpdateStatus}
+            onManualCheckUpdate={handleManualCheckUpdate}
+            onForceRefreshApp={handleForceRefreshApp}
           />
         )}
       </main>
+
+      {/* Non-intrusive Auto-Update Toast (only appears briefly when applying a newer build) */}
+      {autoUpdateStatus.state === 'updating' && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-bold shadow-lg flex items-center gap-2 backdrop-blur-md"
+        >
+          <Sparkles className="w-3.5 h-3.5 text-sunbeam-400 animate-spin" />
+          <span>✨ 최신 개선 버전으로 자동 업데이트 중...</span>
+        </div>
+      )}
 
       {/* Joyful Celebration Toast */}
       {celebration && (
