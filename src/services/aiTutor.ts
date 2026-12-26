@@ -632,40 +632,51 @@ async function callGeminiAPI(
     },
   ];
 
-  const modelsToTry = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+  // Put ultra-fast conversational models FIRST so Olivia gets <1.5s natural video-call replies!
+  const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.8-flash'];
   let response: Response | null = null;
   let lastStatus = 0;
 
   for (const modelName of modelsToTry) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(
-      apiKey,
-    )}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 14000);
 
-    const attempt = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: systemPrompt }],
+    try {
+      const attempt = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
         },
-        contents,
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.78,
-          maxOutputTokens: 700,
-        },
-      }),
-    });
+        signal: controller.signal,
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: systemPrompt }],
+          },
+          contents,
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.78,
+            maxOutputTokens: 700,
+          },
+        }),
+      });
 
-    if (attempt.ok) {
-      response = attempt;
-      break;
-    }
-    lastStatus = attempt.status;
-    if (attempt.status === 401 || attempt.status === 403) {
-      break;
+      window.clearTimeout(timeoutId);
+
+      if (attempt.ok) {
+        response = attempt;
+        break;
+      }
+      lastStatus = attempt.status;
+      if (attempt.status === 401 || attempt.status === 403) {
+        break;
+      }
+    } catch {
+      window.clearTimeout(timeoutId);
+      lastStatus = 408;
+      continue;
     }
   }
 

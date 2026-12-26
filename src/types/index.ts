@@ -88,6 +88,7 @@ export interface AppSettings {
   provider: AIProvider;
   geminiApiKey: string;
   geminiCustomVoiceId?: string;
+  geminiPrebuiltVoice?: string;
   openaiApiKey: string;
   ttsMode: TTSMode;
   selectedVoiceURI: string;

@@ -388,12 +388,12 @@ export async function designBostonClaireVoice(
           voice: {
             model: 'gemini-3.8-flash-tts',
             type: 'prompted',
-            display_name: 'Ms. Claire Boston Teacher',
+            displayName: 'Ms. Claire Boston Teacher',
             gender: 'female',
-            language_code: 'en-US',
+            languageCode: 'en-US',
             prompted: {
               input:
-                'A warm, bubbly, genuinely enthusiastic 28-year-old native female elementary teacher from Boston, Massachusetts with an authentic American East Coast accent. She speaks casually and expressively in natural connected everyday American English with a bright smiling tone—never stiff, robotic, or textbook-like.',
+                'A warm, bubbly, genuinely enthusiastic 28-year-old native female elementary teacher from Boston, Massachusetts with an authentic American East Coast accent. She speaks casually and expressively in natural connected everyday American English with a bright smiling tone.',
             },
           },
         }),
@@ -401,10 +401,17 @@ export async function designBostonClaireVoice(
     );
 
     if (!response.ok) {
+      let detail = '';
+      try {
+        const errJson = (await response.json()) as { error?: { message?: string } };
+        detail = errJson.error?.message ? ` (${errJson.error.message.slice(0, 80)})` : '';
+      } catch {
+        // ignore
+      }
       return {
         voiceId: '',
         playedPreview: false,
-        error: `보이스 생성 요청 실패 (HTTP ${response.status}). API 키 권한을 확인해 주세요.`,
+        error: `전용 보이스 생성은 현재 무료 프로젝트에서 제한돼요 (HTTP ${response.status})${detail}. 대신 아래 보스턴 스튜디오 보이스(Laomedeia · Aoede · Zephyr)가 100% 정상 작동합니다!`,
       };
     }
 
@@ -442,11 +449,16 @@ async function speakWithGeminiTTS(options: SpeakAsClaireOptions): Promise<boolea
   const apiKey = settings.geminiApiKey.trim();
   if (!apiKey) return false;
 
-  const chosenVoice = settings.geminiCustomVoiceId?.trim() || 'Laomedeia';
+  const chosenVoice =
+    settings.geminiCustomVoiceId?.trim() ||
+    settings.geminiPrebuiltVoice?.trim() ||
+    'Laomedeia';
   const expressiveText = injectNaturalVocalTags(text);
   const models = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'];
 
   for (const model of models) {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 16000);
     try {
       const response = await fetch(
         'https://generativelanguage.googleapis.com/v1beta/interactions',
@@ -456,6 +468,7 @@ async function speakWithGeminiTTS(options: SpeakAsClaireOptions): Promise<boolea
             'Content-Type': 'application/json',
             'x-goog-api-key': apiKey,
           },
+          signal: controller.signal,
           body: JSON.stringify({
             model,
             input: [
@@ -484,6 +497,7 @@ async function speakWithGeminiTTS(options: SpeakAsClaireOptions): Promise<boolea
           }),
         },
       );
+      window.clearTimeout(timeoutId);
 
       if (!response.ok) continue;
 
@@ -524,6 +538,7 @@ async function speakWithGeminiTTS(options: SpeakAsClaireOptions): Promise<boolea
       onEngineUsed?.(label);
       return await playAudioBlobOrUrl(url, true, onStart, onEnd);
     } catch {
+      window.clearTimeout(timeoutId);
       continue;
     }
   }

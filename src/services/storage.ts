@@ -15,6 +15,7 @@ const USAGE_KEY = 'olivia_claire_usage_v1';
 export const DEFAULT_SETTINGS: AppSettings = {
   provider: 'demo',
   geminiApiKey: '',
+  geminiPrebuiltVoice: 'Laomedeia',
   openaiApiKey: '',
   ttsMode: 'auto',
   selectedVoiceURI: '',

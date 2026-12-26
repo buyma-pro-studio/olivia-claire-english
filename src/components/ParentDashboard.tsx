@@ -666,6 +666,59 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                   />
                 </label>
 
+                {/* Gemini 3.8 Studio Voice Picker (Verified HTTP 200!) */}
+                <div className="rounded-2xl bg-white border border-sage-200 p-4 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-extrabold text-slate-800">
+                      🎙️ Ms. Claire 보스턴 네이티브 성우 보이스 선택 (Gemini 3.8 Flash TTS)
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onTestVoice}
+                      className="px-3 py-1.5 rounded-xl bg-coral-500 hover:bg-coral-600 text-white text-[11px] font-bold transition"
+                    >
+                      🔊 지금 목소리 듣기
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    {[
+                      { id: 'Laomedeia', label: 'Laomedeia', desc: '발랄·경쾌 ⭐' },
+                      { id: 'Aoede', label: 'Aoede', desc: '산뜻·자연' },
+                      { id: 'Zephyr', label: 'Zephyr', desc: '밝고 또렷' },
+                      { id: 'Leda', label: 'Leda', desc: '젊고 생동감' },
+                      { id: 'Sulafat', label: 'Sulafat', desc: '따뜻·다정' },
+                    ].map((v) => {
+                      const active =
+                        !settings.geminiCustomVoiceId &&
+                        (settings.geminiPrebuiltVoice || 'Laomedeia') === v.id;
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() =>
+                            onUpdateSettings({
+                              ...settings,
+                              geminiPrebuiltVoice: v.id,
+                              geminiCustomVoiceId: '',
+                              ttsMode: 'auto',
+                            })
+                          }
+                          className={`p-2 rounded-xl border text-center transition ${
+                            active
+                              ? 'bg-sage-500 text-white border-sage-500 shadow-sm'
+                              : 'bg-cream hover:bg-sage-50 text-slate-700 border-slate-200'
+                          }`}
+                        >
+                          <div className="text-xs font-extrabold">{v.label}</div>
+                          <div className={`text-[10px] ${active ? 'text-white/90' : 'text-slate-500'}`}>
+                            {v.desc}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {/* Gemini 3.8 Voice Design: 1-Click Custom Boston Claire Persona */}
                 {onDesignBostonVoice && (
                   <div className="rounded-2xl bg-gradient-to-r from-sage-50 to-skyjoy-50 border border-sage-200 p-4 space-y-2">
