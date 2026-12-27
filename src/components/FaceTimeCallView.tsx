@@ -26,12 +26,23 @@ import {
   unlockMobileAudio,
 } from '../services/speechEngine';
 import type {
+  BigTechEduLevel,
   ChatMessage,
   CurriculumLevel,
   DailyTheme,
   TeacherMood,
   TopicCard,
 } from '../types';
+
+const BIG_TECH_LEVEL_META: Record<
+  BigTechEduLevel,
+  { short: string; next: BigTechEduLevel; title: string }
+> = {
+  off: { short: '🎈 재미 100%', next: 'gentle-5', title: '자유 수다·공감 100% (빅테크 질문 끔)' },
+  'gentle-5': { short: '🌟 5:1 티키타카', next: 'balanced-3', title: '5번 재미 티키타카 중 1번 빅테크 질문 (추천)' },
+  'balanced-3': { short: '💡 3:1 탐구', next: 'every-turn', title: '3번 중 1번 빅테크 사고력 질문' },
+  'every-turn': { short: '🚀 매 턴 심화', next: 'off', title: '매 대화마다 빅테크 사고력 질문' },
+};
 
 export interface FaceTimeCallViewProps {
   level: CurriculumLevel;
@@ -45,6 +56,7 @@ export interface FaceTimeCallViewProps {
   interimTranscript: string;
   speechSupported: boolean;
   handsFreeMode: boolean;
+  bigTechEduLevel: BigTechEduLevel;
   showKoreanHint: boolean;
   showLiveSubtitles: boolean;
   activeVoiceLabel: string;
@@ -58,6 +70,7 @@ export interface FaceTimeCallViewProps {
   onStopSpeaking: () => void;
   onToggleHandsFree: () => void;
   onEnableHandsFree: () => void;
+  onChangeBigTechEduLevel: (next: BigTechEduLevel) => void;
   onToggleKoreanHint: () => void;
   onCycleDayTheme: () => void;
   onOpenParentSetup: () => void;
@@ -79,6 +92,7 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
   interimTranscript,
   speechSupported,
   handsFreeMode,
+  bigTechEduLevel,
   showKoreanHint,
   showLiveSubtitles,
   activeVoiceLabel,
@@ -92,6 +106,7 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
   onStopSpeaking,
   onToggleHandsFree,
   onEnableHandsFree,
+  onChangeBigTechEduLevel,
   onToggleKoreanHint,
   onCycleDayTheme,
   onOpenParentSetup,
@@ -158,7 +173,7 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
             onToggleMic();
           }
         });
-      }, 850);
+      }, 650);
       return () => {
         cancelled = true;
         window.clearTimeout(timer);
@@ -258,6 +273,15 @@ export const FaceTimeCallView: React.FC<FaceTimeCallViewProps> = ({
             <Star className="w-3.5 h-3.5 fill-sunbeam-500 text-sunbeam-500" />
             {totalStars}
           </span>
+
+          <button
+            type="button"
+            onClick={() => onChangeBigTechEduLevel(BIG_TECH_LEVEL_META[bigTechEduLevel].next)}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-sunbeam-50 hover:bg-sunbeam-100 text-amber-800 text-xs font-bold border border-amber-200 transition"
+            title={`${BIG_TECH_LEVEL_META[bigTechEduLevel].title} (클릭해서 단계 변경)`}
+          >
+            <span>{BIG_TECH_LEVEL_META[bigTechEduLevel].short}</span>
+          </button>
 
           <button
             type="button"

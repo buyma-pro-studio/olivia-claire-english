@@ -1,4 +1,4 @@
-// Automated Tiki-Taka Anti-Repetition Regression Harness
+// Automated Tiki-Taka Anti-Repetition & Visual Stability Regression Harness
 // Enforces all invariants recorded in .harness/CONVERSATION_REGRESSION_HARNESS.md
 // Runs automatically on every `npm run test:harness` and `npm run build`!
 
@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 const root = process.cwd();
 const aiTutorSrc = readFileSync(resolve(root, 'src/services/aiTutor.ts'), 'utf-8');
 const topicsSrc = readFileSync(resolve(root, 'src/data/topics.ts'), 'utf-8');
+const canvasSrc = readFileSync(resolve(root, 'src/components/ExpressiveClaireCanvas.tsx'), 'utf-8');
 
 const failures = [];
 
@@ -58,12 +59,29 @@ assert(
   'HARNESS VIOLATION [Invariant #5]: Auto-promote provider when Gemini/OpenAI API key is entered.',
 );
 
+// 6. Invariant #6: Selectable Big Tech Intensity & 5:1 Pure Tiki-Taka Wavelength Protection
+assert(
+  aiTutorSrc.includes('export function shouldWeaveBigTechNow') &&
+    aiTutorSrc.includes('PURE JOYFUL TIKI-TAKA') &&
+    aiTutorSrc.includes('GENTLE BIG-TECH CURIOSITY SPARK'),
+  'HARNESS VIOLATION [Invariant #6]: 5:1 Big Tech cadence (shouldWeaveBigTechNow) and Pure Joyful Tiki-Taka mode must be present.',
+);
+
+// 7. Invariant #7: Zero-Flash Double-Buffered Teacher Stage (No background flash / no 2.2s pose flickering!)
+assert(
+  !canvasSrc.includes('talkGestureBeat') &&
+    !canvasSrc.includes('animate-ping') &&
+    canvasSrc.includes('overlaySrc') &&
+    canvasSrc.includes('baseSrc'),
+  'HARNESS VIOLATION [Invariant #7]: ExpressiveClaireCanvas must use double-buffered zero-flash crossfade without 2.2s pose flickering or ping/halo flashes.',
+);
+
 if (failures.length > 0) {
-  console.error('❌ TIKI-TAKA REGRESSION HARNESS FAILED:');
+  console.error('❌ TIKI-TAKA & VISUAL STABILITY REGRESSION HARNESS FAILED:');
   for (const f of failures) {
     console.error('  -', f);
   }
   process.exit(1);
 }
 
-console.log('✅ Tiki-Taka Anti-Repetition Regression Harness PASSED (5/5 invariants verified)!');
+console.log('✅ Tiki-Taka & Visual Stability Regression Harness PASSED (7/7 invariants verified)!');

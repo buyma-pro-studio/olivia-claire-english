@@ -30,45 +30,35 @@ type PoseKey =
 
 const EXPRESSION_LABELS: Record<
   TeacherMood,
-  { emoji: string; text: string; glowColor: string; sparkles: boolean }
+  { emoji: string; text: string }
 > = {
   waving: {
     emoji: '👋',
-    text: '반갑게 손 흔들며 인사 중',
-    glowColor: 'rgba(251, 191, 36, 0.32)',
-    sparkles: false,
+    text: '반갑게 인사하는 중',
   },
   cheering: {
-    emoji: '👏',
-    text: '활짝 웃으며 박수 응원 중!',
-    glowColor: 'rgba(249, 112, 82, 0.40)',
-    sparkles: true,
+    emoji: '😊',
+    text: '환하게 웃으며 공감 중',
   },
   curious: {
-    emoji: '🤔',
-    text: '호기심 반짝! 흥미진진',
-    glowColor: 'rgba(56, 189, 248, 0.36)',
-    sparkles: false,
+    emoji: '✨',
+    text: '흥미진진하게 듣는 중',
   },
   proud: {
-    emoji: '👍',
-    text: '감동 & 엄지척 칭찬 중!',
-    glowColor: 'rgba(251, 191, 36, 0.46)',
-    sparkles: true,
+    emoji: '💛',
+    text: '따뜻하게 응원하는 중',
   },
   listening: {
     emoji: '👂',
-    text: '올리비아 이야기 집중 경청 중',
-    glowColor: 'rgba(56, 189, 248, 0.45)',
-    sparkles: false,
+    text: '올리비아 이야기 경청 중',
   },
   thinking: {
     emoji: '💭',
-    text: '재미있는 대답 생각 중...',
-    glowColor: 'rgba(91, 185, 140, 0.36)',
-    sparkles: false,
+    text: '재미있는 대답 준비 중...',
   },
 };
+
+const CROSSFADE_DURATION_MS = 750;
 
 export const ExpressiveClaireCanvas: React.FC<ExpressiveClaireCanvasProps> = ({
   portraitUrl,
@@ -84,9 +74,28 @@ export const ExpressiveClaireCanvas: React.FC<ExpressiveClaireCanvasProps> = ({
 }) => {
   const [cachedVideos, setCachedVideos] = useState<Partial<Record<AvatarVideoState, string>>>({});
   const [availablePoses, setAvailablePoses] = useState<Partial<Record<PoseKey, string>>>({});
-  const [talkGestureBeat, setTalkGestureBeat] = useState(0);
+  const [showThinkingPose, setShowThinkingPose] = useState(false);
   const [liveEnergy, setLiveEnergy] = useState(0);
   const rafEnergyRef = useRef(0);
+
+  // TRUE DOUBLE-BUFFERED ZERO-FLASH CROSSFADE STATE:
+  // `baseSrc` ALWAYS remains locked at opacity: 1 underneath so the background NEVER bleeds through
+  // as a bright white flash ("깜박깜박 빛") during transitions!
+  const [baseSrc, setBaseSrc] = useState<string>(portraitUrl);
+  const [overlaySrc, setOverlaySrc] = useState<string | null>(null);
+  const [overlayVisible, setOverlayVisible] = useState(false);
+  const baseSrcRef = useRef(portraitUrl);
+  const fadeTimersRef = useRef<number[]>([]);
+
+  // Reset base portrait cleanly only when dayTheme outfit changes
+  useEffect(() => {
+    fadeTimersRef.current.forEach((id) => window.clearTimeout(id));
+    fadeTimersRef.current = [];
+    baseSrcRef.current = portraitUrl;
+    setBaseSrc(portraitUrl);
+    setOverlaySrc(null);
+    setOverlayVisible(false);
+  }, [dayTheme.id, portraitUrl]);
 
   // Load any user-generated real human MP4 loops from IndexedDB (0ms replay!)
   useEffect(() => {
@@ -100,16 +109,13 @@ export const ExpressiveClaireCanvas: React.FC<ExpressiveClaireCanvasProps> = ({
   }, [videoRefreshKey]);
 
   // STRICT SAME-OUTFIT LOCK:
-  // Only preload gesture poses that belong to the CURRENT dayTheme's exact outfit!
-  // Never mix poses from a different outfit mid-conversation.
+  // Preload & decode gesture poses belonging ONLY to the current dayTheme's exact outfit
   useEffect(() => {
     let cancelled = false;
     setAvailablePoses({});
 
     const pack = dayTheme.gesturePoses;
-    if (!pack) {
-      return undefined;
-    }
+    if (!pack) return undefined;
 
     const entries = Object.entries(pack).filter(
       (entry): entry is [Exclude<PoseKey, 'greeting'>, string] => Boolean(entry[1]),
@@ -117,6 +123,7 @@ export const ExpressiveClaireCanvas: React.FC<ExpressiveClaireCanvasProps> = ({
 
     entries.forEach(([key, url]) => {
       const img = new Image();
+      img.decoding = 'async';
       img.onload = () => {
         if (!cancelled) {
           setAvailablePoses((prev) => ({ ...prev, [key]: url }));
@@ -130,90 +137,97 @@ export const ExpressiveClaireCanvas: React.FC<ExpressiveClaireCanvasProps> = ({
     };
   }, [dayTheme.id, dayTheme.gesturePoses]);
 
-  // Subscribe to real-time speech energy for smooth acoustic halo & sound wave bars
+  // Subscribe to real-time speech energy ONLY for the tiny equalizer bars (never flashing the photo!)
   useEffect(() => {
     return subscribeAudioEnergy((energy) => {
-      if (Math.abs(energy - rafEnergyRef.current) > 0.04) {
+      if (Math.abs(energy - rafEnergyRef.current) > 0.05) {
         rafEnergyRef.current = energy;
         setLiveEnergy(energy);
       }
     });
   }, []);
 
-  // Natural conversational gesture pacing while Ms. Claire speaks (~2.2s per natural human gesture beat)
+  // Debounce 'thinking' pose by 1100ms so fast Gemini replies don't cause an extra visual hop
   useEffect(() => {
-    if (!isSpeaking) {
-      setTalkGestureBeat(0);
+    if (!isThinking) {
+      setShowThinkingPose(false);
       return undefined;
     }
-    const id = window.setInterval(() => {
-      setTalkGestureBeat((b) => (b + 1) % 4);
-    }, 2200);
-    return () => window.clearInterval(id);
-  }, [isSpeaking]);
+    const id = window.setTimeout(() => {
+      setShowThinkingPose(true);
+    }, 1100);
+    return () => window.clearTimeout(id);
+  }, [isThinking]);
 
-  // Helper: pick first available pose from preference order, always staying strictly within the same outfit
-  const pickAvailable = (order: PoseKey[]): PoseKey => {
+  // Helper: pick first preloaded pose within the SAME outfit
+  const pickAvailableSrc = (order: PoseKey[]): string => {
     for (const k of order) {
-      if (k === 'greeting') return 'greeting';
-      if (availablePoses[k]) return k;
+      if (k === 'greeting') return portraitUrl;
+      const found = availablePoses[k];
+      if (found) return found;
     }
-    return 'greeting';
+    return portraitUrl;
   };
 
-  // Rich, expressive same-outfit conversational gesture choreography
-  const resolveActivePose = (): PoseKey => {
+  // CALM, STEADY POSE SELECTION (Zero frantic 2.2-second mid-sentence jumping!)
+  // One natural human pose per conversational phase:
+  // - Speaking -> steady warm talking pose
+  // - Listening -> attentive listening pose
+  // - Long Thinking (>1.1s) -> gentle curious thinking pose
+  // - Idle/Start -> warm greeting pose
+  const targetPoseSrc = (() => {
     if (isListening) {
-      return pickAvailable(['listening', 'greeting']);
+      return pickAvailableSrc(['listening', 'greeting']);
     }
-    if (isThinking) {
-      return pickAvailable(['thinking', 'listening', 'greeting']);
+    if (showThinkingPose) {
+      return pickAvailableSrc(['thinking', 'listening', 'greeting']);
     }
     if (isSpeaking) {
-      if (mood === 'cheering' || mood === 'proud') {
-        const seq: PoseKey[][] = [
-          ['cheering', 'encouraging', 'talking', 'greeting'],
-          ['encouraging', 'talking', 'thinking', 'greeting'],
-          ['talking', 'cheering', 'greeting'],
-          ['cheering', 'listening', 'greeting'],
-        ];
-        return pickAvailable(seq[talkGestureBeat % seq.length]);
-      }
-      if (mood === 'curious') {
-        const seq: PoseKey[][] = [
-          ['talking', 'thinking', 'greeting'],
-          ['thinking', 'encouraging', 'greeting'],
-          ['encouraging', 'talking', 'greeting'],
-          ['listening', 'talking', 'greeting'],
-        ];
-        return pickAvailable(seq[talkGestureBeat % seq.length]);
-      }
-      // Warm friendly natural teacher storytelling cadence
-      const seq: PoseKey[][] = [
-        ['talking', 'greeting'],
-        ['encouraging', 'thinking', 'greeting'],
-        ['talking', 'cheering', 'greeting'],
-        ['thinking', 'listening', 'greeting'],
-      ];
-      return pickAvailable(seq[talkGestureBeat % seq.length]);
-    }
-
-    if (mood === 'cheering') {
-      return pickAvailable(['cheering', 'encouraging', 'greeting']);
-    }
-    if (mood === 'proud') {
-      return pickAvailable(['encouraging', 'cheering', 'greeting']);
-    }
-    if (mood === 'curious') {
-      return pickAvailable(['thinking', 'listening', 'greeting']);
+      return pickAvailableSrc(['talking', 'greeting']);
     }
     if (mood === 'listening') {
-      return pickAvailable(['listening', 'greeting']);
+      return pickAvailableSrc(['listening', 'greeting']);
     }
-    return 'greeting';
-  };
+    if (mood === 'curious') {
+      return pickAvailableSrc(['thinking', 'greeting']);
+    }
+    return portraitUrl;
+  })();
 
-  const activePose = resolveActivePose();
+  // Trigger silky zero-flash double-buffered crossfade ONLY when targetPoseSrc actually changes
+  useEffect(() => {
+    if (targetPoseSrc === baseSrcRef.current) return undefined;
+
+    // Clear any in-flight timers cleanly
+    fadeTimersRef.current.forEach((id) => window.clearTimeout(id));
+    fadeTimersRef.current = [];
+
+    // Mount new image on top at opacity: 0 while baseSrc stays solid at opacity: 1 underneath
+    setOverlaySrc(targetPoseSrc);
+    setOverlayVisible(false);
+
+    // Wait 2 animation frames so the browser paints opacity: 0 first, then smoothly dissolves to 1
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setOverlayVisible(true);
+      });
+    });
+
+    const commitTimer = window.setTimeout(() => {
+      baseSrcRef.current = targetPoseSrc;
+      setBaseSrc(targetPoseSrc);
+      setOverlaySrc(null);
+      setOverlayVisible(false);
+    }, CROSSFADE_DURATION_MS + 60);
+
+    fadeTimersRef.current.push(commitTimer);
+
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [targetPoseSrc]);
 
   const targetVideoState: AvatarVideoState =
     isSpeaking
@@ -228,33 +242,14 @@ export const ExpressiveClaireCanvas: React.FC<ExpressiveClaireCanvasProps> = ({
 
   const expr = EXPRESSION_LABELS[isListening ? 'listening' : isThinking ? 'thinking' : mood];
 
-  const poseList: Array<{ key: PoseKey; src: string }> = [
-    { key: 'greeting', src: portraitUrl },
-    ...(Object.entries(availablePoses) as Array<[PoseKey, string]>).map(([key, src]) => ({
-      key,
-      src,
-    })),
-  ];
-
   return (
     <div className="relative w-full h-full select-none">
-      {/* Live Audio-Reactive Warm Halo (hidden in fullscreen edge-to-edge mode) */}
-      {!isFullscreen && (
-        <div
-          aria-hidden="true"
-          className="absolute -inset-1.5 rounded-[2rem] transition-all duration-300 pointer-events-none blur-md"
-          style={{
-            background: expr.glowColor,
-            opacity: isSpeaking ? 0.55 + liveEnergy * 0.45 : isListening ? 0.85 : 0.35,
-            transform: isSpeaking ? `scale(${1 + liveEnergy * 0.02})` : 'scale(1)',
-          }}
-        />
-      )}
-
-      {/* Real-Human Video / Same-Outfit Multi-Pose Gesture Stage */}
+      {/* Calm, Steady Teacher Video / Double-Buffered Zero-Flash Stage (NO pulsing/flashing light halo!) */}
       <div
-        className={`relative w-full h-full overflow-hidden bg-slate-900 ${
-          isFullscreen ? 'rounded-none' : 'rounded-[1.75rem] shadow-soft ring-2 ring-white/90'
+        className={`relative w-full h-full overflow-hidden bg-[#1e1a17] ${
+          isFullscreen
+            ? 'rounded-none'
+            : 'rounded-[1.75rem] shadow-soft ring-2 ring-orange-100/90'
         }`}
       >
         {activeVideoUrl ? (
@@ -265,58 +260,59 @@ export const ExpressiveClaireCanvas: React.FC<ExpressiveClaireCanvasProps> = ({
             loop
             muted
             playsInline
-            className="w-full h-full object-cover object-top transition-opacity duration-500"
+            className="w-full h-full object-cover object-top"
           />
         ) : (
-          <div className="relative w-full h-full overflow-hidden bg-cream">
-            {poseList.map((item) => {
-              const isVisible = item.key === activePose;
-              return (
-                <img
-                  key={`${dayTheme.id}-${item.key}`}
-                  src={item.src}
-                  alt={`Ms. Claire — ${item.key}`}
-                  onError={(e) => {
-                    const target = e.currentTarget;
-                    if (!target.src.endsWith('claire-teacher.jpg')) {
-                      target.src = portraitUrl;
-                    }
-                  }}
-                  className={`absolute inset-0 w-full h-full object-cover object-top transition-all duration-700 ease-out will-change-transform ${
-                    isVisible
-                      ? isListening
-                        ? 'opacity-100 scale-[1.03]'
-                        : isSpeaking
-                          ? 'opacity-100 scale-[1.015]'
-                          : 'opacity-100 scale-100'
-                      : 'opacity-0 scale-[1.01] pointer-events-none'
-                  }`}
-                />
-              );
-            })}
+          <div className="relative w-full h-full overflow-hidden bg-[#1e1a17]">
+            {/* Base Layer: ALWAYS solid opacity-100 so light/background NEVER flashes through */}
+            <img
+              src={baseSrc}
+              alt="Ms. Claire"
+              onError={(e) => {
+                const target = e.currentTarget;
+                if (!target.src.endsWith('claire-teacher.jpg')) {
+                  target.src = portraitUrl;
+                }
+              }}
+              className={`absolute inset-0 w-full h-full object-cover object-top transition-transform duration-1000 ease-out ${
+                isListening ? 'scale-[1.015]' : 'scale-100'
+              }`}
+              style={{ zIndex: 1 }}
+            />
+
+            {/* Top Dissolve Layer: smoothly fades 0 -> 1 over the solid base layer */}
+            {overlaySrc && (
+              <img
+                src={overlaySrc}
+                alt="Ms. Claire transition"
+                className={`absolute inset-0 w-full h-full object-cover object-top transition-opacity ease-in-out pointer-events-none ${
+                  overlayVisible ? 'opacity-100' : 'opacity-0'
+                }`}
+                style={{
+                  zIndex: 2,
+                  transitionDuration: `${CROSSFADE_DURATION_MS}ms`,
+                }}
+              />
+            )}
           </div>
         )}
 
         {/* Top-left Same-Day Outfit / Classroom Theme Badge */}
         {!isFullscreen && (
           <div
-            className={`absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold shadow-sm backdrop-blur-md border ${dayTheme.pillClass}`}
+            className={`absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold shadow-sm backdrop-blur-md border ${dayTheme.pillClass}`}
           >
             <span aria-hidden="true">{dayTheme.badgeEmoji}</span>
             <span>{dayTheme.dayName}</span>
           </div>
         )}
 
-        {/* Top-right LIVE Status + Fullscreen Expand/Shrink Button */}
+        {/* Top-right Calm LIVE Status (steady dot, no blinking/pinging) + Fullscreen Toggle */}
         <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/55 text-white text-[11px] font-bold backdrop-blur-md">
             <span
               className={`w-2 h-2 rounded-full ${
-                isSpeaking
-                  ? 'bg-emerald-400 animate-ping'
-                  : isListening
-                    ? 'bg-sky-400 animate-pulse'
-                    : 'bg-emerald-400'
+                isListening ? 'bg-sky-400' : 'bg-emerald-400'
               }`}
             />
             <span>
@@ -352,17 +348,9 @@ export const ExpressiveClaireCanvas: React.FC<ExpressiveClaireCanvasProps> = ({
           )}
         </div>
 
-        {/* Floating Celebration Sparkles when Proud / Cheering */}
-        {expr.sparkles && (
-          <div aria-hidden="true" className="absolute top-14 right-4 flex flex-col gap-2 pointer-events-none">
-            <span className="text-xl animate-float">✨</span>
-            <span className="text-lg animate-bounce">🌟</span>
-          </div>
-        )}
-
-        {/* Bottom Gradient + Natural Expression Badge + Live Voice Equalizer (standard view) */}
+        {/* Bottom Gradient + Calm Expression Badge + Live Voice Equalizer (standard view) */}
         {!isFullscreen && (
-          <div className="absolute inset-x-0 bottom-0 pt-10 pb-3 px-3 bg-gradient-to-t from-slate-900/60 via-slate-900/20 to-transparent flex items-end justify-between gap-2">
+          <div className="absolute inset-x-0 bottom-0 z-10 pt-10 pb-3 px-3 bg-gradient-to-t from-slate-900/60 via-slate-900/20 to-transparent flex items-end justify-between gap-2">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/92 backdrop-blur-md text-slate-800 text-xs font-extrabold shadow-sm">
               <span aria-hidden="true">{expr.emoji}</span>
               <span>{expr.text}</span>
@@ -376,9 +364,9 @@ export const ExpressiveClaireCanvas: React.FC<ExpressiveClaireCanvasProps> = ({
                 {[0.6, 1.0, 0.75, 0.95, 0.65].map((mult, idx) => (
                   <span
                     key={idx}
-                    className="w-1 bg-white rounded-full transition-all duration-75"
+                    className="w-1 bg-white rounded-full transition-all duration-100"
                     style={{
-                      height: `${Math.max(5, Math.round((liveEnergy > 0.05 ? liveEnergy : 0.65) * 16 * mult))}px`,
+                      height: `${Math.max(5, Math.round((liveEnergy > 0.05 ? liveEnergy : 0.6) * 15 * mult))}px`,
                     }}
                   />
                 ))}

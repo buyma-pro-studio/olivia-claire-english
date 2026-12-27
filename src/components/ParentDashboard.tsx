@@ -396,6 +396,56 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
               />
             </label>
 
+            {/* Big Tech Education Intensity Selector (User-selectable!) */}
+            <div className="pt-2 border-t border-coral-100 space-y-2">
+              <div className="text-xs font-extrabold text-slate-700">
+                3️⃣ 글로벌 빅테크 자녀 교육 방식 적용 수준 (아이 흥미 맞춤!)
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(
+                  [
+                    {
+                      id: 'off',
+                      title: '🎈 재미·공감 100%',
+                      desc: '빅테크 질문 끔 · 순수 수다',
+                    },
+                    {
+                      id: 'gentle-5',
+                      title: '🌟 5:1 자연 티키타카',
+                      desc: '5번 수다 중 1번만 (추천 ⭐)',
+                    },
+                    {
+                      id: 'balanced-3',
+                      title: '💡 3:1 균형 탐구',
+                      desc: '3번 대화마다 1번 질문',
+                    },
+                    {
+                      id: 'every-turn',
+                      title: '🚀 매 턴 심화 사고력',
+                      desc: '수학·과학 집중 훈련용',
+                    },
+                  ] as const
+                ).map((opt) => {
+                  const active = (settings.bigTechEduLevel ?? 'gentle-5') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => updateField('bigTechEduLevel', opt.id)}
+                      className={`p-2 rounded-xl border text-left transition ${
+                        active
+                          ? 'bg-sunbeam-50 border-amber-400 text-amber-900 shadow-sm'
+                          : 'bg-cream border-slate-200 text-slate-600 hover:bg-white'
+                      }`}
+                    >
+                      <div className="text-[11.5px] font-extrabold">{opt.title}</div>
+                      <div className="text-[10px] opacity-80">{opt.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {settings.geminiApiKey.trim() && (
               <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-sage-700 bg-sage-50 rounded-xl px-2.5 py-2 border border-sage-200 cursor-pointer">
                 <span>🔑 링크 복사 시 내 Gemini API 키도 내 휴대폰으로 함께 옮기기 (타인 공유 금지)</span>

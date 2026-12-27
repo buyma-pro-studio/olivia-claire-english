@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   handsFreeMode: false,
   showLiveSubtitles: true,
   nativeSpeedPreset: 'natural',
+  bigTechEduLevel: 'gentle-5',
   monthlyBudgetKRW: 20000,
   showKoreanHint: true,
   showPronunciationTips: true,

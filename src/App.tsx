@@ -570,19 +570,19 @@ export default function App() {
         void sendMessageRef.current(finalText);
       },
       onNoSpeech: () => {
-        // In Hands-Free mode, gently keep listening if Olivia paused to think/giggle—zero screen touch needed!
+        // In Hands-Free mode, gently keep listening after Android fully releases the audio session—zero screen touch needed!
         if (
           settingsRef.current.handsFreeMode &&
           !isSpeakingRef.current &&
           !isThinkingRef.current &&
-          noSpeechRetriesRef.current < 5
+          noSpeechRetriesRef.current < 12
         ) {
           noSpeechRetriesRef.current += 1;
           window.setTimeout(() => {
             if (!isSpeakingRef.current && !isThinkingRef.current) {
               recognizerRef.current?.start();
             }
-          }, 450);
+          }, 600);
         }
       },
       onEnd: () => {
@@ -834,6 +834,7 @@ export default function App() {
             interimTranscript={interimTranscript}
             speechSupported={speechSupported}
             handsFreeMode={settings.handsFreeMode}
+            bigTechEduLevel={settings.bigTechEduLevel ?? 'gentle-5'}
             showKoreanHint={settings.showKoreanHint}
             showLiveSubtitles={settings.showLiveSubtitles}
             activeVoiceLabel={activeVoiceLabel}
@@ -854,6 +855,9 @@ export default function App() {
               noSpeechRetriesRef.current = 0;
               handleUpdateSettings({ ...settings, handsFreeMode: true });
             }}
+            onChangeBigTechEduLevel={(nextLevel) =>
+              handleUpdateSettings({ ...settings, bigTechEduLevel: nextLevel })
+            }
             onToggleKoreanHint={() =>
               handleUpdateSettings({ ...settings, showKoreanHint: !settings.showKoreanHint })
             }

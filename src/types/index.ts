@@ -2,6 +2,8 @@ export type CurriculumLevelId = 'grade-3-4' | 'grade-5-6' | 'grade-7';
 
 export type BigTechPillar = 'socratic' | 'first-principles' | 'maker' | 'evidence';
 
+export type BigTechEduLevel = 'off' | 'gentle-5' | 'balanced-3' | 'every-turn';
+
 export type DayThemeId = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'weekend';
 
 export type TopicCategory = 'imagination' | 'olivia-pick' | 'math' | 'science';
@@ -104,6 +106,7 @@ export interface AppSettings {
   handsFreeMode: boolean;
   showLiveSubtitles: boolean;
   nativeSpeedPreset: 'natural' | 'fast-native';
+  bigTechEduLevel: BigTechEduLevel;
   monthlyBudgetKRW: number;
   showKoreanHint: boolean;
   showPronunciationTips: boolean;

@@ -1010,6 +1010,7 @@ export function createSpeechRecognizer(
   let committedFinals: string[] = [];
   let latestCombined = '';
   let emittedFinal = false;
+  let hadNoSpeechError = false;
   let silenceTimer: number | null = null;
 
   const clearSilenceTimer = () => {
@@ -1034,6 +1035,7 @@ export function createSpeechRecognizer(
     committedFinals = [];
     latestCombined = '';
     emittedFinal = false;
+    hadNoSpeechError = false;
     playSoftMicCue('start');
     callbacks.onStart?.();
   };
@@ -1063,7 +1065,7 @@ export function createSpeechRecognizer(
       callbacks.onInterimResult?.(latestCombined);
     }
 
-    // 1.6s kid-friendly pause tolerance: gives 8-year-old Olivia room to think, then stops cleanly to send!
+    // 2.3s kid-friendly pause tolerance: gives 8-year-old Olivia plenty of breathing room to finish her full English thought!
     clearSilenceTimer();
     if (latestCombined) {
       silenceTimer = window.setTimeout(() => {
@@ -1072,7 +1074,7 @@ export function createSpeechRecognizer(
         } catch {
           commitIfReady();
         }
-      }, 1600);
+      }, 2300);
     }
   };
 
@@ -1083,8 +1085,7 @@ export function createSpeechRecognizer(
       return;
     }
     if (event.error === 'no-speech') {
-      callbacks.onNoSpeech?.();
-      callbacks.onEnd?.();
+      hadNoSpeechError = true;
       return;
     }
     if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
@@ -1101,7 +1102,12 @@ export function createSpeechRecognizer(
 
   recognition.onend = () => {
     commitIfReady();
+    const shouldRetryNoSpeech = hadNoSpeechError && !emittedFinal;
+    hadNoSpeechError = false;
     callbacks.onEnd?.();
+    if (shouldRetryNoSpeech) {
+      callbacks.onNoSpeech?.();
+    }
   };
 
   return {
